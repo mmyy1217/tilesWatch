@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TopK · 沿着一次执行看懂算法</title>
+<style>/* EXPLORER_CSS */</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>TopK，沿着一次执行看懂</h1><p>Huawei Ascend · BF16 · 一行 65,536 项 → 512 项 · 32 页 × 2,048 项</p></div><div id="verification" class="verification" role="status"></div></header>
+<section class="process" aria-label="完整算法流程">
+  <div class="process-heading"><strong>先建立阈值，再一批批过滤；需要时才重选。</strong><span>紫色两处调用同一个 Radix 选择过程。下方所有内容跟随同一个执行位置。</span></div>
+  <div class="process-scroll"><svg id="processMap" viewBox="0 0 1200 121" role="img" aria-label="预热、初选、分批过滤、条件重选、输出及循环关系"></svg></div>
+</section>
+<section class="transport" aria-label="唯一执行时间线">
+  <div class="playback"><button id="previous" title="上一步" aria-label="上一步">←</button><button id="play" aria-pressed="false">播放流程</button><button id="next" title="下一步" aria-label="下一步">→</button></div>
+  <div class="progress"><div class="progress-label"><strong id="positionLabel"></strong><span id="stepLabel" class="mono"></span></div><input id="timeline" type="range" min="0" value="0" aria-label="算法执行位置"><div id="chapters" class="chapters" aria-label="时间线节点"></div></div>
+</section>
+<div class="workspace">
+<main>
+<section id="dataStage" class="data-stage" aria-label="当前步骤的数据状态">
+  <article class="data-card input-card"><div class="card-heading"><h2>输入</h2><span id="inputCount" class="mono"></span></div><p class="card-caption">物理页保持原位；蓝框是当前批，格点表示页内元素。</p><div id="inputPages" class="input-pages" aria-label="32个输入页"></div><div class="mini-heading">实际读取顺序 <span>预热 2 页 → 8 → 8 → 8 → 6</span></div><div id="pageOrder" class="page-order"></div><div class="read-track"><i id="readProgress"></i></div><p id="readCaption" class="tiny muted"></p></article>
+  <article class="data-card candidate-card"><div class="card-heading"><h2>候选池</h2><span id="candidateCount" class="mono"></span></div><p id="candidateCaption" class="card-caption"></p><canvas id="candidateCanvas" class="pool-canvas" aria-label="当前候选槽位；点击选中元素"></canvas><div class="legend"><span><i class="green"></i>已选出的 512 项</span><span><i class="amber"></i>等待选择的候选</span><span><i class="padding"></i>对齐空位</span></div><div class="threshold"><span>当前过滤阈值 θ</span><strong id="theta" class="mono"></strong></div><p id="thetaOrigin" class="tiny muted"></p><div id="poolChange" class="pool-change"></div></article>
+  <article class="data-card output-card"><div class="card-heading"><h2>输出</h2><span id="outputCount" class="mono"></span></div><p class="card-caption">每项是 value 与原始 index 的一对。</p><canvas id="outputCanvas" class="output-canvas" aria-label="输出的512对数值与索引"></canvas><p id="outputCaption" class="tiny muted"></p><div class="output-note">输出保持候选遍历顺序<br>无需把 512 项完全排序</div></article>
+</section>
+<div class="detail-bar"><div><strong id="detailPrompt"></strong><span id="detailHint" class="muted"></span></div><button id="toggleDetail" aria-expanded="false" aria-controls="detailPanel">展开这一步 ↓</button></div>
+<section id="detailPanel" class="detail-panel" hidden>
+  <div class="detail-heading"><div><span id="detailBreadcrumb" class="eyebrow"></span><h2 id="detailTitle"></h2></div><button id="closeDetail" aria-label="收起当前步骤细节">收起 ↑</button></div>
+  <p id="detailDescription" class="detail-description"></p>
+  <div id="detailIntro" hidden><div id="introContent" class="intro-content"></div></div>
+  <div id="detailInput" hidden><div id="currentPages" class="current-pages"></div><p id="inputExplanation" class="explanation"></p></div>
+  <div id="detailFilter" hidden>
+    <div class="detail-controls"><label for="vectorBlock">观察本批第 <strong id="vectorLabel" class="mono"></strong> 个向量</label><input id="vectorBlock" type="range" min="0" value="0"><span class="tiny muted">一个 SIMD 向量含 128 个 BF16 元素</span></div>
+    <div class="mini-heading">放大其中 16 个元素 <span>只移动观察窗口，不改变执行步骤</span></div><div id="elementWindows" class="element-windows"></div>
+    <div class="vector-scroll"><svg id="vectorDiagram" viewBox="0 0 1000 230" role="img" aria-label="输入元素、比较掩码与压紧追加的对应关系"></svg></div>
+    <div id="filterEquation" class="equation"></div><p id="filterExplanation" class="explanation"></p>
+  </div>
+  <div id="detailRadix" hidden>
+    <div id="radixSummary" class="radix-summary"></div><div class="histograms"><div id="highPanel"><div class="mini-heading"><strong>高字节：先锁定一个桶</strong><span id="highLabel"></span></div><svg id="highHistogram" viewBox="0 0 460 142" role="img" aria-label="高字节直方图"></svg><p id="highCaption" class="tiny muted"></p></div><div id="lowPanel"><div class="mini-heading"><strong>低字节：再细分这个桶</strong><span id="lowLabel"></span></div><svg id="lowHistogram" viewBox="0 0 460 142" role="img" aria-label="低字节直方图"></svg><p id="lowCaption" class="tiny muted"></p></div></div>
+    <div id="radixEquation" class="equation"></div><div id="equalSection"><div class="mini-heading"><strong>恰好等于分界值的元素</strong><span id="equalQuota"></span></div><div id="equalCandidates" class="equal-candidates"></div></div><p id="radixExplanation" class="explanation"></p>
+  </div>
+  <div id="detailDecision" hidden><div class="decision-tests"><div id="capacityTest"></div><span class="or">或</span><div id="finalTest"></div></div><div id="decisionResult" class="equation"></div><p id="decisionExplanation" class="explanation"></p></div>
+  <div id="detailOutput" hidden><div id="outputExamples" class="output-examples"></div><p class="explanation">page_map 把内部页编号还原为原始页；页内偏移保持不变。因此即使读取页的次序改变，也能写回每个值的原始索引。</p></div>
+</section>
+</main>
+<aside>
+  <section class="story"><span id="currentContext" class="eyebrow"></span><h2 id="currentTitle"></h2><p id="currentDescription"></p><div class="story-note"><span>为什么这样做</span><p id="reason"></p></div><div class="next-action"><span>下一步</span><p id="nextAction"></p></div></section>
+  <details id="selectedDetails"><summary><i id="selectedColor"></i><span id="selectedLabel">点击任意元素，追踪它</span></summary><p id="selectedState" class="tiny"></p><form id="editForm"><label for="valueEditor" class="tiny muted">修改这个元素（自动舍入为 BF16）</label><div class="editor-row"><input id="valueEditor" type="number" step="any" required aria-label="选中元素的数值"><button type="submit">应用</button></div></form><div class="edit-actions"><button id="equalValue">设为 θ</button><button id="greaterValue">设为 θ + 1</button><button id="restoreValue">恢复原值</button></div><p id="editStatus" class="tiny" role="status"></p><pre id="selectedBits"></pre></details>
+  <details id="sourceDetails"><summary>查看本步源码与实现细节</summary><p id="sourceMeta" class="tiny muted"></p><pre id="sourceCode"></pre><p id="sourceResolved" class="tiny muted"></p></details>
+</aside>
+</div>
+<!-- SOURCE_NOTICE -->
+<footer><span>可编辑的算法模拟 · 数值、掩码、桶计数与索引来自同一组数据；动画时间不代表硬件耗时。</span><span>所有细节共用上方这一条时间线。</span></footer>
+</div><div id="tooltip" role="tooltip"></div>
+<script id="source-snapshots" type="application/json">/* SOURCE_SNAPSHOTS */</script>
+<script>/* MODEL_JS */</script>
+<script>/* CONTROLLER_JS */</script>
+<script>/* EXPLORER_JS */</script>
+</body></html>

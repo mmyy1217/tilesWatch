@@ -1,0 +1,16 @@
+{
+  "name": "tileswatch-dev",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Development checks for the portable tiles-watch Agent Skill",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "build:example": "python3 skills/tiles-watch/scripts/build_html.py skills/tiles-watch/examples/fp4-transpose/view.html dist/fp4-transpose.html --title \"FP4 transpose and NZ layout\" --style skills/tiles-watch/assets/base.css --script skills/tiles-watch/examples/fp4-transpose/model.js --script skills/tiles-watch/examples/fp4-transpose/view.js --force",
+    "build:topk": "python3 skills/tiles-watch/examples/topk/build.py --output dist/topk.html --force",
+    "test:browser:fp4": "npm run build:example && node skills/tiles-watch/scripts/check_browser.cjs dist/fp4-transpose.html --scenario skills/tiles-watch/examples/fp4-transpose/check-interactions.cjs --screenshots artifacts/fp4-transpose",
+    "test:browser:topk": "npm run build:topk && node skills/tiles-watch/scripts/check_browser.cjs dist/topk.html --scenario skills/tiles-watch/examples/topk/check-interactions.cjs --screenshots artifacts/topk",
+    "test:browser": "npm run test:browser:fp4 && npm run test:browser:topk"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}

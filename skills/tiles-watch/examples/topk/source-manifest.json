@@ -1,0 +1,841 @@
+{
+  "tilelang_ref": "519344a2240bcfc0f43b017b790496dcdf4d0b19",
+  "snapshots": {
+    "page": {
+      "file": "tilelang/ascend/algorithm/topk.py",
+      "start": 24,
+      "end": 42,
+      "highlight": [
+        37,
+        38,
+        40
+      ],
+      "lines": [
+        {
+          "number": 24,
+          "text": "    def page_info(n, pages, size, step, logical, info):"
+        },
+        {
+          "number": 25,
+          "text": "        if pages <= warm:"
+        },
+        {
+          "number": 26,
+          "text": "            info[0] = logical * 2048"
+        },
+        {
+          "number": 27,
+          "text": "            info[1] = T.min(2048, n - info[0])"
+        },
+        {
+          "number": 28,
+          "text": "        else:"
+        },
+        {
+          "number": 29,
+          "text": "            last = T.ceildiv(n - 2048, 128) * 128"
+        },
+        {
+          "number": 30,
+          "text": "            if logical == warm - 1:"
+        },
+        {
+          "number": 31,
+          "text": "                info[0] = last"
+        },
+        {
+          "number": 32,
+          "text": "                info[1] = n - last"
+        },
+        {
+          "number": 33,
+          "text": "            elif logical == pages - 1:"
+        },
+        {
+          "number": 34,
+          "text": "                info[0] = (pages - 2) * 2048"
+        },
+        {
+          "number": 35,
+          "text": "                info[1] = last - info[0]"
+        },
+        {
+          "number": 36,
+          "text": "            else:"
+        },
+        {
+          "number": 37,
+          "text": "                info[0] = info[2] * 2048"
+        },
+        {
+          "number": 38,
+          "text": "                next_page = T.cast(info[2], \"uint32\") + step"
+        },
+        {
+          "number": 39,
+          "text": "                info[2] = T.cast("
+        },
+        {
+          "number": 40,
+          "text": "                    T.if_then_else(next_page >= T.cast(size, \"uint32\"), next_page - T.cast(size, \"uint32\"), next_page), \"int32\""
+        },
+        {
+          "number": 41,
+          "text": "                )"
+        },
+        {
+          "number": 42,
+          "text": "                info[1] = 2048"
+        }
+      ],
+      "sha256": "0fce74945370c1c5e229bae408e2b42c438a652e900e3290e381ab5a9a666ef4"
+    },
+    "load": {
+      "file": "tilelang/ascend/algorithm/topk.py",
+      "start": 100,
+      "end": 120,
+      "highlight": [
+        101,
+        110,
+        113,
+        114
+      ],
+      "lines": [
+        {
+          "number": 100,
+          "text": "            for batch in T.serial(blocks):"
+        },
+        {
+          "number": 101,
+          "text": "                stage = batch % 3"
+        },
+        {
+          "number": 102,
+          "text": "                T.ascend_wait_flag(\"V_MTE2\", stage)"
+        },
+        {
+          "number": 103,
+          "text": "                count = 0"
+        },
+        {
+          "number": 104,
+          "text": "                for page in T.serial(8):"
+        },
+        {
+          "number": 105,
+          "text": "                    logical = warm_pages + batch * 8 + page"
+        },
+        {
+          "number": 106,
+          "text": "                    if logical < pages:"
+        },
+        {
+          "number": 107,
+          "text": "                        page_info(valid_len, pages, size, step, logical, info)"
+        },
+        {
+          "number": 108,
+          "text": "                        start = info[0]"
+        },
+        {
+          "number": 109,
+          "text": "                        length = info[1]"
+        },
+        {
+          "number": 110,
+          "text": "                        dst = inp // 2 + stage * 16384 + page * 2048"
+        },
+        {
+          "number": 111,
+          "text": "                        T.assume(start >= 0 and length >= 0 and length <= 2048)"
+        },
+        {
+          "number": 112,
+          "text": "                        T.assume(start + length <= X.shape[1])"
+        },
+        {
+          "number": 113,
+          "text": "                        T.copy(row_input[start : start + length], values[dst : dst + length], l2_cache_ctrl=\"NOTALLOC_CLEAN\")"
+        },
+        {
+          "number": 114,
+          "text": "                        u16[page_map // 2 + (batch + 1) * 8 + page] = T.cast(start // 128, \"uint16\")"
+        },
+        {
+          "number": 115,
+          "text": "                        count += length"
+        },
+        {
+          "number": 116,
+          "text": "                T.ascend_set_flag(\"MTE2_V\", stage)"
+        },
+        {
+          "number": 117,
+          "text": "                T.ascend_wait_flag(\"MTE2_V\", stage)"
+        },
+        {
+          "number": 118,
+          "text": "                if batch + 1 == blocks:"
+        },
+        {
+          "number": 119,
+          "text": "                    block_final(w, count, stage, (batch + 1) * 16384, k)"
+        },
+        {
+          "number": 120,
+          "text": "                else:"
+        }
+      ],
+      "sha256": "0fce74945370c1c5e229bae408e2b42c438a652e900e3290e381ab5a9a666ef4"
+    },
+    "read": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 116,
+      "end": 123,
+      "highlight": [
+        119,
+        123
+      ],
+      "lines": [
+        {
+          "number": 116,
+          "text": "                    before = source_count"
+        },
+        {
+          "number": 117,
+          "text": "                    threshold_value = T.reinterpret(S.vld(u16[threshold], \"BRC_B16\"), \"bfloat16x128\")"
+        },
+        {
+          "number": 118,
+          "text": "                    stream = S.compact_store_begin(T.access_ptr(u16[part // 2 + before], \"w\", extent=16384))"
+        },
+        {
+          "number": 119,
+          "text": "                    input_ptr = S.make_ubuf_ptr(T.access_ptr(values[inp // 2 + stage * 16384], \"r\", extent=16384), \"bfloat16\")"
+        },
+        {
+          "number": 120,
+          "text": "                    filter_index = S.alloc_var(\"uint16\")"
+        },
+        {
+          "number": 121,
+          "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"
+        },
+        {
+          "number": 122,
+          "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"
+        },
+        {
+          "number": 123,
+          "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "compare": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 120,
+      "end": 126,
+      "highlight": [
+        124
+      ],
+      "lines": [
+        {
+          "number": 120,
+          "text": "                    filter_index = S.alloc_var(\"uint16\")"
+        },
+        {
+          "number": 121,
+          "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"
+        },
+        {
+          "number": 122,
+          "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"
+        },
+        {
+          "number": 123,
+          "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"
+        },
+        {
+          "number": 124,
+          "text": "                        selected = S.pnot(S.vcmp(value, threshold_value, op=\"le\"), _mask(16))"
+        },
+        {
+          "number": 125,
+          "text": "                        S.compact_store(stream, filter_index, selected)"
+        },
+        {
+          "number": 126,
+          "text": "                        filter_index = S.vadds(filter_index, 128)"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "compact": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 117,
+      "end": 132,
+      "highlight": [
+        118,
+        125,
+        127,
+        130
+      ],
+      "lines": [
+        {
+          "number": 117,
+          "text": "                    threshold_value = T.reinterpret(S.vld(u16[threshold], \"BRC_B16\"), \"bfloat16x128\")"
+        },
+        {
+          "number": 118,
+          "text": "                    stream = S.compact_store_begin(T.access_ptr(u16[part // 2 + before], \"w\", extent=16384))"
+        },
+        {
+          "number": 119,
+          "text": "                    input_ptr = S.make_ubuf_ptr(T.access_ptr(values[inp // 2 + stage * 16384], \"r\", extent=16384), \"bfloat16\")"
+        },
+        {
+          "number": 120,
+          "text": "                    filter_index = S.alloc_var(\"uint16\")"
+        },
+        {
+          "number": 121,
+          "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"
+        },
+        {
+          "number": 122,
+          "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"
+        },
+        {
+          "number": 123,
+          "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"
+        },
+        {
+          "number": 124,
+          "text": "                        selected = S.pnot(S.vcmp(value, threshold_value, op=\"le\"), _mask(16))"
+        },
+        {
+          "number": 125,
+          "text": "                        S.compact_store(stream, filter_index, selected)"
+        },
+        {
+          "number": 126,
+          "text": "                        filter_index = S.vadds(filter_index, 128)"
+        },
+        {
+          "number": 127,
+          "text": "                    S.compact_store_end(stream, u32[hist // 2])"
+        },
+        {
+          "number": 128,
+          "text": "                    S.mem_bar(\"VST_LD\")"
+        },
+        {
+          "number": 129,
+          "text": "                    S.mem_bar(\"VST_VLD\")"
+        },
+        {
+          "number": 130,
+          "text": "                    source_count = before + T.cast(u32[hist // 2] // 2, \"int32\")"
+        },
+        {
+          "number": 131,
+          "text": "                    added = source_count - before"
+        },
+        {
+          "number": 132,
+          "text": "                    full = _mask(16)"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "gather": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 132,
+      "end": 144,
+      "highlight": [
+        134,
+        138,
+        139,
+        140
+      ],
+      "lines": [
+        {
+          "number": 132,
+          "text": "                    full = _mask(16)"
+        },
+        {
+          "number": 133,
+          "text": "                    index_high = S.vdup(T.cast(virtual_base >> 16, \"uint16\"), \"uint16\")"
+        },
+        {
+          "number": 134,
+          "text": "                    gather_base = inp // 2 + stage * 16384 - T.cast(T.cast(virtual_base, \"uint16\"), \"int32\")"
+        },
+        {
+          "number": 135,
+          "text": "                    for chunk in T.serial(added // 128):"
+        },
+        {
+          "number": 136,
+          "text": "                        low = S.vld(u16[part // 2 + before + chunk * 128])"
+        },
+        {
+          "number": 137,
+          "text": "                        value = S.vgather2(values[gather_base], low, full)"
+        },
+        {
+          "number": 138,
+          "text": "                        S.vsts(u16[before + chunk * 128], _u16(value), full, \"NORM_B16\")"
+        },
+        {
+          "number": 139,
+          "text": "                        S.vsts(u16[part + before + chunk * 128], index_high, full, \"NORM_B16\")"
+        },
+        {
+          "number": 140,
+          "text": "                    if added % 128 != 0:"
+        },
+        {
+          "number": 141,
+          "text": "                        tail_start = before + added // 128 * 128"
+        },
+        {
+          "number": 142,
+          "text": "                        active = S.update_mask(added % 128, 16)"
+        },
+        {
+          "number": 143,
+          "text": "                        store_mask = S.update_mask(T.ceildiv(added % 128, 16) * 16, 16)"
+        },
+        {
+          "number": 144,
+          "text": "                        low = S.vld(u16[part // 2 + tail_start])"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "trigger": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 148,
+      "end": 157,
+      "highlight": [
+        149,
+        150
+      ],
+      "lines": [
+        {
+          "number": 148,
+          "text": "                        S.vsts(u16[part + tail_start], index_high, active, \"NORM_B16\")"
+        },
+        {
+          "number": 149,
+          "text": "                    source_count = T.ceildiv(source_count, 16) * 16"
+        },
+        {
+          "number": 150,
+          "text": "                if warmup or final or source_count > capacity + filtered:"
+        },
+        {
+          "number": 151,
+          "text": "                    S.mem_bar(\"VST_VLD\")"
+        },
+        {
+          "number": 152,
+          "text": "                    if warmup:"
+        },
+        {
+          "number": 153,
+          "text": "                        k_vf = k"
+        },
+        {
+          "number": 154,
+          "text": "                    else:"
+        },
+        {
+          "number": 155,
+          "text": "                        k_vf = T.alloc_var(\"int32\")"
+        },
+        {
+          "number": 156,
+          "text": "                        k_vf = T.cast(state[state_offset + 1], \"int32\")"
+        },
+        {
+          "number": 157,
+          "text": "                    h = S.alloc_local((2,), \"uint16\")"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "high": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 166,
+      "end": 177,
+      "highlight": [
+        167,
+        170,
+        171,
+        175
+      ],
+      "lines": [
+        {
+          "number": 166,
+          "text": "                        S.vsts(u16[high_hist + 128], h[1], dist=\"NORM_B16\")"
+        },
+        {
+          "number": 167,
+          "text": "                    bucket = _bucket(h[0], h[1], S.vdup(k_vf, \"uint16\"))"
+        },
+        {
+          "number": 168,
+          "text": "                    lane = S.vand(S.vadds(bucket, 65535), S.vdup(127, \"uint16\"))"
+        },
+        {
+          "number": 169,
+          "text": "                    chosen = S.vsel(h[0], h[1], S.vcmps(bucket, 128, op=\"le\"))"
+        },
+        {
+          "number": 170,
+          "text": "                    previous = S.vsel(S.vdup(0, \"uint16\"), S.vselr(chosen, lane), S.vcmps(bucket, 0, op=\"eq\"))"
+        },
+        {
+          "number": 171,
+          "text": "                    rank = S.vsub(S.vdup(k_vf, \"uint16\"), previous)"
+        },
+        {
+          "number": 172,
+          "text": "                    high_bucket = S.vsub(S.vdup(255, \"uint16\"), bucket)"
+        },
+        {
+          "number": 173,
+          "text": "                    prefix, unused = S.vdintlv(T.reinterpret(high_bucket, \"uint8x256\"), T.reinterpret(high_bucket, \"uint8x256\"))"
+        },
+        {
+          "number": 174,
+          "text": "                    h[0] = S.vdup(0, \"uint16\")"
+        },
+        {
+          "number": 175,
+          "text": "                    h[1] = S.vdup(0, \"uint16\")"
+        },
+        {
+          "number": 176,
+          "text": "                    _low_histogram(w, 0, source_count, h, prefix)"
+        },
+        {
+          "number": 177,
+          "text": "                    bucket_count = S.vdupv(h[1], pos=\"POS_HIGHEST\")"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "low": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 176,
+      "end": 188,
+      "highlight": [
+        177,
+        179,
+        182,
+        183
+      ],
+      "lines": [
+        {
+          "number": 176,
+          "text": "                    _low_histogram(w, 0, source_count, h, prefix)"
+        },
+        {
+          "number": 177,
+          "text": "                    bucket_count = S.vdupv(h[1], pos=\"POS_HIGHEST\")"
+        },
+        {
+          "number": 178,
+          "text": "                    low_bucket = _bucket(h[0], h[1], S.vadds(S.vsub(bucket_count, rank), 1))"
+        },
+        {
+          "number": 179,
+          "text": "                    lane = S.vand(low_bucket, S.vdup(127, \"uint16\"))"
+        },
+        {
+          "number": 180,
+          "text": "                    chosen = S.vsel(h[0], h[1], S.vcmps(low_bucket, 128, op=\"lt\"))"
+        },
+        {
+          "number": 181,
+          "text": "                    pivot_count = S.vselr(chosen, lane)"
+        },
+        {
+          "number": 182,
+          "text": "                    greater_count = S.vadd(previous, S.vsub(bucket_count, pivot_count))"
+        },
+        {
+          "number": 183,
+          "text": "                    equal_limit = S.vsub(S.vdup(k_vf, \"uint16\"), greater_count)"
+        },
+        {
+          "number": 184,
+          "text": "                    key = S.vor(S.vshls(high_bucket, 8), low_bucket)"
+        },
+        {
+          "number": 185,
+          "text": "                    flip = S.vsel(S.vdup(0x8000, \"uint16\"), S.vdup(0xFFFF, \"uint16\"), S.vcmps(high_bucket, 128, op=\"ge\"))"
+        },
+        {
+          "number": 186,
+          "text": "                    threshold_key = S.vxor(key, flip)"
+        },
+        {
+          "number": 187,
+          "text": "                    S.vsts(u16[threshold], threshold_key, _mask(16, \"PAT_VL1\"), \"NORM_B16\")"
+        },
+        {
+          "number": 188,
+          "text": "                    negative = S.vcmps(T.reinterpret(threshold_key, \"int16x128\"), 0, op=\"lt\")"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "quota": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 199,
+      "end": 214,
+      "highlight": [
+        204,
+        207,
+        208,
+        209,
+        210
+      ],
+      "lines": [
+        {
+          "number": 199,
+          "text": "                        compare = T.reinterpret(S.vxor(bits, compare_flip, active), \"int16x128\")"
+        },
+        {
+          "number": 200,
+          "text": "                        greater = S.vcmp(compare, compare_threshold, active, op=\"gt\")"
+        },
+        {
+          "number": 201,
+          "text": "                        equal = S.vcmp(compare, compare_threshold, active, op=\"eq\")"
+        },
+        {
+          "number": 202,
+          "text": "                        prefix_count = _u16(S.vusqz(equal, \"int16\"))"
+        },
+        {
+          "number": 203,
+          "text": "                        inclusive = S.vsel(S.vadds(prefix_count, 1), prefix_count, equal)"
+        },
+        {
+          "number": 204,
+          "text": "                        equal_prefix = S.vadd(inclusive, equal_seen)"
+        },
+        {
+          "number": 205,
+          "text": "                        take_equal = S.vcmp(equal_limit, equal_prefix, equal, op=\"ge\")"
+        },
+        {
+          "number": 206,
+          "text": "                        selected = S.por(greater, take_equal, active)"
+        },
+        {
+          "number": 207,
+          "text": "                        S.compact_store(stream, candidate_index, selected)"
+        },
+        {
+          "number": 208,
+          "text": "                        equal_seen = S.vdupv(equal_prefix, pos=\"POS_HIGHEST\")"
+        },
+        {
+          "number": 209,
+          "text": "                        candidate_index = S.vadds(candidate_index, 128)"
+        },
+        {
+          "number": 210,
+          "text": "                    S.compact_store_end(stream)"
+        },
+        {
+          "number": 211,
+          "text": "                    S.mem_bar(\"VST_VLD\")"
+        },
+        {
+          "number": 212,
+          "text": "                    for chunk in T.serial(T.ceildiv(k_vf, 128)):"
+        },
+        {
+          "number": 213,
+          "text": "                        active = S.update_mask(k_vf - chunk * 128, 16)"
+        },
+        {
+          "number": 214,
+          "text": "                        position = S.vld(u16[positions + chunk * 128])"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "key": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 32,
+      "end": 48,
+      "highlight": [
+        34,
+        38,
+        40,
+        41
+      ],
+      "lines": [
+        {
+          "number": 32,
+          "text": "            raw_prefix = S.vxor(prefix, S.vsel(neg_flip, pos_flip, neg_prefix))"
+        },
+        {
+          "number": 33,
+          "text": "        for chunk in T.serial(T.ceildiv(count, 256)):"
+        },
+        {
+          "number": 34,
+          "text": "            low, upper = S.vld2(raw[start * 2 + chunk * 512], \"DINTLV_B8\")"
+        },
+        {
+          "number": 35,
+          "text": "            active = S.update_mask(count - chunk * 256, 8)"
+        },
+        {
+          "number": 36,
+          "text": "            if high:"
+        },
+        {
+          "number": 37,
+          "text": "                nonnegative = S.vcmps(T.reinterpret(upper, \"int8x256\"), 0, op=\"ge\")"
+        },
+        {
+          "number": 38,
+          "text": "                key = S.alloc_local((1,), \"uint8\")"
+        },
+        {
+          "number": 39,
+          "text": "                key[0] = upper"
+        },
+        {
+          "number": 40,
+          "text": "                key[0] = S.vxor(upper, pos_flip, nonnegative, mode=\"MODE_MERGING\")"
+        },
+        {
+          "number": 41,
+          "text": "                S.chistv2(h[0], key[0], active, bin=0)"
+        },
+        {
+          "number": 42,
+          "text": "                S.chistv2(h[1], key[0], active, bin=1)"
+        },
+        {
+          "number": 43,
+          "text": "            else:"
+        },
+        {
+          "number": 44,
+          "text": "                key = S.alloc_local((1,), \"uint8\")"
+        },
+        {
+          "number": 45,
+          "text": "                key[0] = low"
+        },
+        {
+          "number": 46,
+          "text": "                key[0] = S.vxor(low, neg_flip, neg_prefix, mode=\"MODE_MERGING\")"
+        },
+        {
+          "number": 47,
+          "text": "                selected = S.vcmp(upper, raw_prefix, active, op=\"eq\")"
+        },
+        {
+          "number": 48,
+          "text": "                S.chistv2(h[0], key[0], selected, bin=0)"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    },
+    "output": {
+      "file": "tilelang/ascend/algorithm/_topk_simd.py",
+      "start": 269,
+      "end": 282,
+      "highlight": [
+        273,
+        274,
+        275,
+        278,
+        281
+      ],
+      "lines": [
+        {
+          "number": 269,
+          "text": "                for chunk in T.serial(T.ceildiv(k, 128)):"
+        },
+        {
+          "number": 270,
+          "text": "                    active = S.update_mask(k - chunk * 128, 16)"
+        },
+        {
+          "number": 271,
+          "text": "                    low = S.vld(u16[part // 2 + chunk * 128])"
+        },
+        {
+          "number": 272,
+          "text": "                    high = S.vld(u16[part + chunk * 128])"
+        },
+        {
+          "number": 273,
+          "text": "                    virtual_page = S.vor(S.vshrs(low, 11), S.vshls(high, 5))"
+        },
+        {
+          "number": 274,
+          "text": "                    physical = S.vgather2(u16[page_map], virtual_page, active)"
+        },
+        {
+          "number": 275,
+          "text": "                    local = S.vand(low, S.vdup(2047, \"uint16\"))"
+        },
+        {
+          "number": 276,
+          "text": "                    off0, off1 = S.vintlv(local, S.vdup(0, \"uint16\"))"
+        },
+        {
+          "number": 277,
+          "text": "                    base0, base1 = S.vintlv(physical, S.vdup(0, \"uint16\"))"
+        },
+        {
+          "number": 278,
+          "text": "                    index0 = S.vadd(S.vshls(T.reinterpret(base0, \"uint32x64\"), 7), T.reinterpret(off0, \"uint32x64\"))"
+        },
+        {
+          "number": 279,
+          "text": "                    index1 = S.vadd(S.vshls(T.reinterpret(base1, \"uint32x64\"), 7), T.reinterpret(off1, \"uint32x64\"))"
+        },
+        {
+          "number": 280,
+          "text": "                    mask0, mask1 = S.pintlv(active, _mask(16, \"PAT_ALLF\"), width=16)"
+        },
+        {
+          "number": 281,
+          "text": "                    S.vsts(idx[inp // 4 + chunk * 128], S.vadds(T.reinterpret(index0, \"int32x64\"), offset), mask0, \"NORM_B32\")"
+        },
+        {
+          "number": 282,
+          "text": "                    S.vsts(idx[inp // 4 + chunk * 128 + 64], S.vadds(T.reinterpret(index1, \"int32x64\"), offset), mask1, \"NORM_B32\")"
+        }
+      ],
+      "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"
+    }
+  },
+  "imported_html_sha256": "8f50247200ac455c02dff8d11e65555545078801f540b78d53115f9ed8afceb3",
+  "provenance": {
+    "kind": "local-git-snapshot",
+    "upstream_project": "tile-ai/tilelang",
+    "source_files_verified_against_commit": true,
+    "remote_commit_availability": "not asserted",
+    "deepselect_ref": "bfa4507d935f17ebfc3d0f00ff7d3c9a4d0e5c18",
+    "license_notice": "NOTICE.txt",
+    "scope": "JavaScript teaching simulation; no device execution or performance verification"
+  }
+}

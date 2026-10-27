@@ -1,0 +1,4 @@
+interface:
+  display_name: "tilesWatch"
+  short_description: "Source-backed interactive views of infrastructure code"
+  default_prompt: "Use $tiles-watch to turn this source code into a verified, interactive HTML explanation."

@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TopK · 沿着一次执行看懂算法</title>
+<style>:root{color-scheme:dark;--bg:#17191b;--panel:#202427;--surface:#292f33;--line:#384148;--text:#e3e9ed;--muted:#a6b2ba;--dim:#71818b;--blue:#83b9ed;--green:#8bc8a5;--amber:#d7b37c;--purple:#c3a4e2;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans CJK SC",sans-serif}button,input{font:inherit}button{border:1px solid var(--line);border-radius:5px;background:#252b2f;color:var(--text);padding:6px 10px;cursor:pointer}button:hover{background:#323b42;border-color:#718896}button:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button:disabled{opacity:.3;cursor:default}input[type=range]{accent-color:var(--blue);cursor:pointer;width:100%;margin:0}input[type=number]{background:#151a1e;border:1px solid var(--line);border-radius:4px;color:var(--text);padding:6px 8px;min-width:0}.app{width:100%;padding:15px clamp(18px,1.5vw,40px) 10px}header{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:13px}h1{font-size:22px;font-weight:520;letter-spacing:.02em;margin:0}h2{font-size:15px;font-weight:550;margin:0}p{margin:0}header p{color:var(--muted);font-size:12px;margin-top:3px}.verification{font-size:11px;color:var(--green);text-align:right}.mono,pre{font-family:var(--mono)}.muted{color:var(--muted)}.tiny{font-size:11px}.eyebrow{font-size:10px;color:var(--blue);letter-spacing:.07em}.process{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-top:9px}.process-heading{display:flex;align-items:center;gap:25px;font-size:12px}.process-heading strong{font-weight:500}.process-heading span{font-size:11px;color:var(--muted)}.process-scroll{overflow-x:auto}.process svg{display:block;width:100%;height:121px;min-width:980px}.process svg text{font-family:inherit;font-size:12px;fill:var(--text)}.process svg .sub{font-size:10px;fill:var(--muted)}.process svg .route-label{font-size:10px;fill:var(--dim)}.transport{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;padding:11px 0 13px}.playback{display:flex;align-items:center;gap:5px}.playback button{height:32px;min-width:32px}.playback #play{min-width:90px;border-color:#647f92}.progress-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:1px}.progress-label strong{font-weight:500}.progress-label span{color:var(--muted)}.progress input{display:block;height:14px}.chapters{display:flex;justify-content:space-between;gap:5px;margin-top:2px}.chapters button{border:0;padding:1px 6px;background:none;color:var(--dim);font-size:10px}.chapters button.active{color:var(--blue);background:#263441}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,23%);gap:22px}.workspace>*{min-width:0}.data-stage{display:grid;grid-template-columns:1.2fr 1.45fr .85fr;gap:10px;position:relative}.data-card{min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:11px;min-height:281px}.card-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.card-heading span{color:var(--blue);font-size:11px}.card-caption{color:var(--muted);font-size:10px;min-height:27px;margin:5px 0}.input-pages{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.input-page{padding:3px 2px;border-color:#343d44;min-width:0;border-radius:3px;position:relative}.input-page.current{border-color:var(--blue);box-shadow:inset 0 0 0 1px #527a9b}.input-page.selected{border-color:#f5dfb2}.input-page canvas{width:100%;height:14px;display:block;image-rendering:pixelated}.input-page span{font-size:9px;display:block;line-height:13px;color:var(--muted)}.mini-heading{display:flex;justify-content:space-between;gap:10px;font-size:11px;margin:9px 0 5px}.mini-heading span{font-size:10px;color:var(--muted)}.page-order{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.page-order span{font:9px/16px var(--mono);text-align:center;border-radius:2px;background:#272f35;color:#70808a}.page-order .warm{box-shadow:inset 0 -1px 0 var(--purple)}.page-order .done{color:#c0ccd4}.page-order .current{color:var(--blue);background:#2c4050}.read-track{height:3px;background:#303b43;margin:8px 0 4px}.read-track i{display:block;height:3px;background:var(--blue);transition:width .3s}.pool-canvas{width:100%;height:116px;display:block;image-rendering:pixelated;cursor:crosshair;background:#1b2023;border-radius:3px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:9px;color:var(--muted);margin:7px 0 9px}.legend span{display:flex;align-items:center;gap:4px}.legend i{display:inline-block;width:7px;height:7px}.green{background:#608d73}.amber{background:#9a815a}.padding{background:#424a50}.threshold{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:11px}.threshold strong{font-size:20px;font-weight:500;color:var(--green)}.pool-change{font-size:11px;color:var(--amber);margin-top:6px;min-height:17px}.output-canvas{width:100%;height:132px;display:block;background:#1b2023;image-rendering:pixelated;cursor:crosshair;border-radius:3px}.output-note{margin-top:12px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);padding-top:10px}.output-card .tiny{margin-top:6px}.detail-bar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:10px 0}.detail-bar strong{font-size:12px;font-weight:500}.detail-bar span{display:block;font-size:11px;margin-top:2px}.detail-bar button{white-space:nowrap;font-size:12px;background:#293845;border-color:#516d83}.detail-panel{border:1px solid #465865;border-radius:6px;background:#1c2226;padding:12px 14px}.detail-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}.detail-heading h2{margin-top:2px}.detail-heading button{font-size:10px}.detail-description{font-size:11px;color:var(--muted);margin:6px 0 9px}.intro-content{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.intro-content>div{border-left:2px solid var(--line);padding:5px 10px;font-size:12px}.intro-content b{display:block;font-weight:500;color:var(--blue);margin-bottom:5px}.intro-content p{font-size:11px;color:var(--muted)}.current-pages{display:flex;gap:8px;flex-wrap:wrap}.current-page{padding:12px;background:#283843;border:1px solid #486c88;border-radius:4px;min-width:95px;font-size:13px}.current-page small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.explanation{font-size:11px;color:var(--muted);margin-top:9px}.detail-controls{display:grid;grid-template-columns:auto minmax(90px,1fr) auto;align-items:center;gap:15px;font-size:11px}.detail-controls strong{font-weight:500;color:var(--blue)}.element-windows{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.element-windows button{padding:4px 5px;font:10px var(--mono);color:var(--muted)}.element-windows button[aria-pressed=true]{border-color:var(--blue);background:#283e4f;color:var(--blue)}.mini-elements{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;margin-top:4px}.mini-elements i{height:5px;background:#41484e}.vector-scroll{overflow-x:auto}.vector-scroll svg{display:block;width:100%;min-width:760px;height:220px}.vector-scroll text{font:10px var(--mono);fill:var(--text)}.vector-scroll text.label{font-family:inherit;font-size:11px;fill:var(--muted)}.equation{background:#26323a;padding:8px 10px;border-left:2px solid var(--blue);font:12px/1.5 var(--mono);color:#c8deed}.radix-summary{font-size:11px;background:#292b3a;border-left:2px solid var(--purple);padding:7px 10px;margin-bottom:8px}.histograms{display:grid;grid-template-columns:1fr 1fr;gap:17px}.histograms>div{min-width:0}.histograms .mini-heading{margin-top:3px}.histograms svg{width:100%;height:132px;display:block}.histograms svg text{font:10px var(--mono);fill:var(--muted)}.histograms svg text.chosen{fill:var(--purple)}.histograms .pending{opacity:.28}.equal-candidates{display:flex;gap:4px;flex-wrap:wrap;max-height:66px;overflow:auto}.equal-candidates button{font:10px var(--mono);padding:4px 7px;background:#252b30;color:#81909a}.equal-candidates .retained{border-color:#527d64;color:var(--green);background:#263e30}.equal-candidates .selected{outline:1px solid #f5dfb2}.decision-tests{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;margin:12px 0}.decision-tests>div{border:1px solid var(--line);border-radius:4px;padding:15px;font-size:13px}.decision-tests>div.true{border-color:#92805f;background:#383328}.decision-tests small{display:block;color:var(--muted);margin-top:5px;font-size:11px}.or{color:var(--dim)}.output-examples{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.output-examples button{font:11px/1.6 var(--mono);text-align:left;color:var(--green)}.output-examples small{font-size:10px;color:var(--muted);display:block}aside{border-left:1px solid var(--line);padding-left:20px}.story h2{font-size:19px;font-weight:500;line-height:1.45;margin:6px 0 9px}.story>p{font-size:12px;line-height:1.65;color:#c0cbd2}.story-note{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.story-note>span,.next-action>span{font-size:10px;color:var(--dim)}.story-note p,.next-action p{font-size:11px;line-height:1.6;margin-top:4px;color:var(--muted)}.next-action{margin:12px 0 14px;border-left:2px solid #496c87;padding-left:10px}.next-action p{color:var(--blue)}details{border-top:1px solid var(--line);padding:11px 0;font-size:11px}summary{cursor:pointer;color:var(--muted);line-height:1.6}summary:hover{color:var(--text)}summary i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}details p{margin-top:8px}#selectedState{line-height:1.7}#editForm{margin-top:10px}.editor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-top:4px}.editor-row button,.edit-actions button{font-size:10px;padding:5px 8px}.edit-actions{display:flex;gap:5px;margin-top:7px}pre{font-size:10px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#a8bbc8}#sourceCode{max-height:245px;overflow:auto;white-space:pre;background:#171d21;padding:8px;border-radius:3px}#sourceCode .highlight{color:#dfd1ed;background:#363041;display:block}#sourceMeta{word-break:break-all}#sourceResolved{line-height:1.65}.stage-motion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding-top:9px;margin-top:13px;color:var(--dim);font-size:10px}#tooltip{position:fixed;z-index:10;display:none;padding:8px 11px;background:#101518;border:1px solid #526775;border-radius:5px;max-width:280px;font-size:11px;line-height:1.7;pointer-events:none;box-shadow:0 8px 30px #0006}[hidden]{display:none!important}
+@media(min-width:1800px){.data-card{min-height:300px}.input-page canvas{height:18px}.pool-canvas{height:131px}.output-canvas{height:151px}.workspace{grid-template-columns:minmax(0,1fr) minmax(300px,22%)}.vector-scroll svg{height:239px}.histograms svg{height:145px}}
+@media(max-width:1200px){.workspace{grid-template-columns:minmax(0,1fr) 285px;gap:15px}aside{padding-left:15px}.data-stage{grid-template-columns:1.12fr 1.4fr .8fr;gap:7px}.data-card{padding:8px}.input-pages{grid-template-columns:repeat(4,minmax(0,1fr))}.input-page canvas{height:8px}.input-page span{font-size:8px;line-height:9px}.input-page{padding:2px}.page-order{grid-template-columns:repeat(8,minmax(0,1fr))}.legend{gap:5px}.detail-controls{grid-template-columns:auto minmax(90px,1fr)}.detail-controls>span{grid-column:1/-1}.process-heading{display:block}.process-heading span{display:block;margin-top:2px}.output-examples{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.workspace{display:block}aside{border-left:0;padding-left:0;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-top:17px}.story{grid-row:span 2}.story h2{font-size:17px}footer{display:block}footer span{display:block}.transport{gap:10px}.chapters button{padding:1px 2px}.data-card{min-height:280px}}
+@media(max-width:600px){.app{padding:12px}header{display:block}.verification{text-align:left;margin-top:6px}h1{font-size:20px}.data-stage{grid-template-columns:1fr}.data-card{min-height:0}.input-pages{grid-template-columns:repeat(8,1fr)}.input-page canvas{height:15px}.input-page span{line-height:12px}.page-order{grid-template-columns:repeat(16,1fr)}.transport{grid-template-columns:1fr}.playback{justify-content:center}.histograms{grid-template-columns:1fr}aside{display:block}.intro-content{grid-template-columns:1fr}.detail-controls{grid-template-columns:1fr}.element-windows{grid-template-columns:repeat(4,1fr)}.decision-tests{gap:7px}.decision-tests>div{padding:9px}.detail-bar{align-items:flex-start}.detail-bar span{max-width:200px}.detail-panel{padding:10px}.output-canvas{height:90px}.output-note{margin-top:6px;padding-top:6px}.output-examples{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>TopK，沿着一次执行看懂</h1><p>Huawei Ascend · BF16 · 一行 65,536 项 → 512 项 · 32 页 × 2,048 项</p></div><div id="verification" class="verification" role="status"></div></header>
+<section class="process" aria-label="完整算法流程">
+  <div class="process-heading"><strong>先建立阈值，再一批批过滤；需要时才重选。</strong><span>紫色两处调用同一个 Radix 选择过程。下方所有内容跟随同一个执行位置。</span></div>
+  <div class="process-scroll"><svg id="processMap" viewBox="0 0 1200 121" role="img" aria-label="预热、初选、分批过滤、条件重选、输出及循环关系"></svg></div>
+</section>
+<section class="transport" aria-label="唯一执行时间线">
+  <div class="playback"><button id="previous" title="上一步" aria-label="上一步">←</button><button id="play" aria-pressed="false">播放流程</button><button id="next" title="下一步" aria-label="下一步">→</button></div>
+  <div class="progress"><div class="progress-label"><strong id="positionLabel"></strong><span id="stepLabel" class="mono"></span></div><input id="timeline" type="range" min="0" value="0" aria-label="算法执行位置"><div id="chapters" class="chapters" aria-label="时间线节点"></div></div>
+</section>
+<div class="workspace">
+<main>
+<section id="dataStage" class="data-stage" aria-label="当前步骤的数据状态">
+  <article class="data-card input-card"><div class="card-heading"><h2>输入</h2><span id="inputCount" class="mono"></span></div><p class="card-caption">物理页保持原位；蓝框是当前批，格点表示页内元素。</p><div id="inputPages" class="input-pages" aria-label="32个输入页"></div><div class="mini-heading">实际读取顺序 <span>预热 2 页 → 8 → 8 → 8 → 6</span></div><div id="pageOrder" class="page-order"></div><div class="read-track"><i id="readProgress"></i></div><p id="readCaption" class="tiny muted"></p></article>
+  <article class="data-card candidate-card"><div class="card-heading"><h2>候选池</h2><span id="candidateCount" class="mono"></span></div><p id="candidateCaption" class="card-caption"></p><canvas id="candidateCanvas" class="pool-canvas" aria-label="当前候选槽位；点击选中元素"></canvas><div class="legend"><span><i class="green"></i>已选出的 512 项</span><span><i class="amber"></i>等待选择的候选</span><span><i class="padding"></i>对齐空位</span></div><div class="threshold"><span>当前过滤阈值 θ</span><strong id="theta" class="mono"></strong></div><p id="thetaOrigin" class="tiny muted"></p><div id="poolChange" class="pool-change"></div></article>
+  <article class="data-card output-card"><div class="card-heading"><h2>输出</h2><span id="outputCount" class="mono"></span></div><p class="card-caption">每项是 value 与原始 index 的一对。</p><canvas id="outputCanvas" class="output-canvas" aria-label="输出的512对数值与索引"></canvas><p id="outputCaption" class="tiny muted"></p><div class="output-note">输出保持候选遍历顺序<br>无需把 512 项完全排序</div></article>
+</section>
+<div class="detail-bar"><div><strong id="detailPrompt"></strong><span id="detailHint" class="muted"></span></div><button id="toggleDetail" aria-expanded="false" aria-controls="detailPanel">展开这一步 ↓</button></div>
+<section id="detailPanel" class="detail-panel" hidden>
+  <div class="detail-heading"><div><span id="detailBreadcrumb" class="eyebrow"></span><h2 id="detailTitle"></h2></div><button id="closeDetail" aria-label="收起当前步骤细节">收起 ↑</button></div>
+  <p id="detailDescription" class="detail-description"></p>
+  <div id="detailIntro" hidden><div id="introContent" class="intro-content"></div></div>
+  <div id="detailInput" hidden><div id="currentPages" class="current-pages"></div><p id="inputExplanation" class="explanation"></p></div>
+  <div id="detailFilter" hidden>
+    <div class="detail-controls"><label for="vectorBlock">观察本批第 <strong id="vectorLabel" class="mono"></strong> 个向量</label><input id="vectorBlock" type="range" min="0" value="0"><span class="tiny muted">一个 SIMD 向量含 128 个 BF16 元素</span></div>
+    <div class="mini-heading">放大其中 16 个元素 <span>只移动观察窗口，不改变执行步骤</span></div><div id="elementWindows" class="element-windows"></div>
+    <div class="vector-scroll"><svg id="vectorDiagram" viewBox="0 0 1000 230" role="img" aria-label="输入元素、比较掩码与压紧追加的对应关系"></svg></div>
+    <div id="filterEquation" class="equation"></div><p id="filterExplanation" class="explanation"></p>
+  </div>
+  <div id="detailRadix" hidden>
+    <div id="radixSummary" class="radix-summary"></div><div class="histograms"><div id="highPanel"><div class="mini-heading"><strong>高字节：先锁定一个桶</strong><span id="highLabel"></span></div><svg id="highHistogram" viewBox="0 0 460 142" role="img" aria-label="高字节直方图"></svg><p id="highCaption" class="tiny muted"></p></div><div id="lowPanel"><div class="mini-heading"><strong>低字节：再细分这个桶</strong><span id="lowLabel"></span></div><svg id="lowHistogram" viewBox="0 0 460 142" role="img" aria-label="低字节直方图"></svg><p id="lowCaption" class="tiny muted"></p></div></div>
+    <div id="radixEquation" class="equation"></div><div id="equalSection"><div class="mini-heading"><strong>恰好等于分界值的元素</strong><span id="equalQuota"></span></div><div id="equalCandidates" class="equal-candidates"></div></div><p id="radixExplanation" class="explanation"></p>
+  </div>
+  <div id="detailDecision" hidden><div class="decision-tests"><div id="capacityTest"></div><span class="or">或</span><div id="finalTest"></div></div><div id="decisionResult" class="equation"></div><p id="decisionExplanation" class="explanation"></p></div>
+  <div id="detailOutput" hidden><div id="outputExamples" class="output-examples"></div><p class="explanation">page_map 把内部页编号还原为原始页；页内偏移保持不变。因此即使读取页的次序改变，也能写回每个值的原始索引。</p></div>
+</section>
+</main>
+<aside>
+  <section class="story"><span id="currentContext" class="eyebrow"></span><h2 id="currentTitle"></h2><p id="currentDescription"></p><div class="story-note"><span>为什么这样做</span><p id="reason"></p></div><div class="next-action"><span>下一步</span><p id="nextAction"></p></div></section>
+  <details id="selectedDetails"><summary><i id="selectedColor"></i><span id="selectedLabel">点击任意元素，追踪它</span></summary><p id="selectedState" class="tiny"></p><form id="editForm"><label for="valueEditor" class="tiny muted">修改这个元素（自动舍入为 BF16）</label><div class="editor-row"><input id="valueEditor" type="number" step="any" required aria-label="选中元素的数值"><button type="submit">应用</button></div></form><div class="edit-actions"><button id="equalValue">设为 θ</button><button id="greaterValue">设为 θ + 1</button><button id="restoreValue">恢复原值</button></div><p id="editStatus" class="tiny" role="status"></p><pre id="selectedBits"></pre></details>
+  <details id="sourceDetails"><summary>查看本步源码与实现细节</summary><p id="sourceMeta" class="tiny muted"></p><pre id="sourceCode"></pre><p id="sourceResolved" class="tiny muted"></p></details>
+</aside>
+</div>
+<details class="source-license"><summary>源码出处与许可</summary><pre>TopK source provenance and third-party notices
+
+This teaching example includes source excerpts and a mathematical adaptation of
+TileLang topk.py and _topk_simd.py at local Git snapshot
+519344a2240bcfc0f43b017b790496dcdf4d0b19. The source-manifest.json records
+full-file SHA256 hashes verified against that Git object; public remote
+availability of the commit is not asserted. The implementation identifies its
+DeepSeek DeepSelect origin as bfa4507d935f17ebfc3d0f00ff7d3c9a4d0e5c18.
+
+These original notices do not select an overall license for tilesWatch&#x27;s own code.
+No device execution, benchmark data, or hardware timing is claimed by this page.
+
+--- Tile-AI: original repository LICENSE at the recorded commit ---
+
+MIT License
+
+    Copyright (c) Tile-AI.
+    **During the period from December 1, 2024, to Mar 14, 2025, this project is
+    subject to additional collaboration terms with Microsoft Corporation.**
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the &quot;Software&quot;), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+
+--- DeepSeek: notice retained in examples/ascend/topk/README.md ---
+
+MIT License
+
+Copyright (c) 2025 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details>
+<footer><span>可编辑的算法模拟 · 数值、掩码、桶计数与索引来自同一组数据；动画时间不代表硬件耗时。</span><span>所有细节共用上方这一条时间线。</span></footer>
+</div><div id="tooltip" role="tooltip"></div>
+<script id="source-snapshots" type="application/json">{"page": {"file": "tilelang/ascend/algorithm/topk.py", "start": 24, "end": 42, "highlight": [37, 38, 40], "lines": [{"number": 24, "text": "    def page_info(n, pages, size, step, logical, info):"}, {"number": 25, "text": "        if pages <= warm:"}, {"number": 26, "text": "            info[0] = logical * 2048"}, {"number": 27, "text": "            info[1] = T.min(2048, n - info[0])"}, {"number": 28, "text": "        else:"}, {"number": 29, "text": "            last = T.ceildiv(n - 2048, 128) * 128"}, {"number": 30, "text": "            if logical == warm - 1:"}, {"number": 31, "text": "                info[0] = last"}, {"number": 32, "text": "                info[1] = n - last"}, {"number": 33, "text": "            elif logical == pages - 1:"}, {"number": 34, "text": "                info[0] = (pages - 2) * 2048"}, {"number": 35, "text": "                info[1] = last - info[0]"}, {"number": 36, "text": "            else:"}, {"number": 37, "text": "                info[0] = info[2] * 2048"}, {"number": 38, "text": "                next_page = T.cast(info[2], \"uint32\") + step"}, {"number": 39, "text": "                info[2] = T.cast("}, {"number": 40, "text": "                    T.if_then_else(next_page >= T.cast(size, \"uint32\"), next_page - T.cast(size, \"uint32\"), next_page), \"int32\""}, {"number": 41, "text": "                )"}, {"number": 42, "text": "                info[1] = 2048"}], "sha256": "0fce74945370c1c5e229bae408e2b42c438a652e900e3290e381ab5a9a666ef4"}, "load": {"file": "tilelang/ascend/algorithm/topk.py", "start": 100, "end": 120, "highlight": [101, 110, 113, 114], "lines": [{"number": 100, "text": "            for batch in T.serial(blocks):"}, {"number": 101, "text": "                stage = batch % 3"}, {"number": 102, "text": "                T.ascend_wait_flag(\"V_MTE2\", stage)"}, {"number": 103, "text": "                count = 0"}, {"number": 104, "text": "                for page in T.serial(8):"}, {"number": 105, "text": "                    logical = warm_pages + batch * 8 + page"}, {"number": 106, "text": "                    if logical < pages:"}, {"number": 107, "text": "                        page_info(valid_len, pages, size, step, logical, info)"}, {"number": 108, "text": "                        start = info[0]"}, {"number": 109, "text": "                        length = info[1]"}, {"number": 110, "text": "                        dst = inp // 2 + stage * 16384 + page * 2048"}, {"number": 111, "text": "                        T.assume(start >= 0 and length >= 0 and length <= 2048)"}, {"number": 112, "text": "                        T.assume(start + length <= X.shape[1])"}, {"number": 113, "text": "                        T.copy(row_input[start : start + length], values[dst : dst + length], l2_cache_ctrl=\"NOTALLOC_CLEAN\")"}, {"number": 114, "text": "                        u16[page_map // 2 + (batch + 1) * 8 + page] = T.cast(start // 128, \"uint16\")"}, {"number": 115, "text": "                        count += length"}, {"number": 116, "text": "                T.ascend_set_flag(\"MTE2_V\", stage)"}, {"number": 117, "text": "                T.ascend_wait_flag(\"MTE2_V\", stage)"}, {"number": 118, "text": "                if batch + 1 == blocks:"}, {"number": 119, "text": "                    block_final(w, count, stage, (batch + 1) * 16384, k)"}, {"number": 120, "text": "                else:"}], "sha256": "0fce74945370c1c5e229bae408e2b42c438a652e900e3290e381ab5a9a666ef4"}, "read": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 116, "end": 123, "highlight": [119, 123], "lines": [{"number": 116, "text": "                    before = source_count"}, {"number": 117, "text": "                    threshold_value = T.reinterpret(S.vld(u16[threshold], \"BRC_B16\"), \"bfloat16x128\")"}, {"number": 118, "text": "                    stream = S.compact_store_begin(T.access_ptr(u16[part // 2 + before], \"w\", extent=16384))"}, {"number": 119, "text": "                    input_ptr = S.make_ubuf_ptr(T.access_ptr(values[inp // 2 + stage * 16384], \"r\", extent=16384), \"bfloat16\")"}, {"number": 120, "text": "                    filter_index = S.alloc_var(\"uint16\")"}, {"number": 121, "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"}, {"number": 122, "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"}, {"number": 123, "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "compare": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 120, "end": 126, "highlight": [124], "lines": [{"number": 120, "text": "                    filter_index = S.alloc_var(\"uint16\")"}, {"number": 121, "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"}, {"number": 122, "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"}, {"number": 123, "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"}, {"number": 124, "text": "                        selected = S.pnot(S.vcmp(value, threshold_value, op=\"le\"), _mask(16))"}, {"number": 125, "text": "                        S.compact_store(stream, filter_index, selected)"}, {"number": 126, "text": "                        filter_index = S.vadds(filter_index, 128)"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "compact": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 117, "end": 132, "highlight": [118, 125, 127, 130], "lines": [{"number": 117, "text": "                    threshold_value = T.reinterpret(S.vld(u16[threshold], \"BRC_B16\"), \"bfloat16x128\")"}, {"number": 118, "text": "                    stream = S.compact_store_begin(T.access_ptr(u16[part // 2 + before], \"w\", extent=16384))"}, {"number": 119, "text": "                    input_ptr = S.make_ubuf_ptr(T.access_ptr(values[inp // 2 + stage * 16384], \"r\", extent=16384), \"bfloat16\")"}, {"number": 120, "text": "                    filter_index = S.alloc_var(\"uint16\")"}, {"number": 121, "text": "                    filter_index = _u16(S.vci(T.cast(virtual_base, \"int16\"), \"int16\"))"}, {"number": 122, "text": "                    for _chunk in T.serial(T.ceildiv(input_count, 128)):"}, {"number": 123, "text": "                        value, input_ptr = S.vld(input_ptr, post_inc=128)"}, {"number": 124, "text": "                        selected = S.pnot(S.vcmp(value, threshold_value, op=\"le\"), _mask(16))"}, {"number": 125, "text": "                        S.compact_store(stream, filter_index, selected)"}, {"number": 126, "text": "                        filter_index = S.vadds(filter_index, 128)"}, {"number": 127, "text": "                    S.compact_store_end(stream, u32[hist // 2])"}, {"number": 128, "text": "                    S.mem_bar(\"VST_LD\")"}, {"number": 129, "text": "                    S.mem_bar(\"VST_VLD\")"}, {"number": 130, "text": "                    source_count = before + T.cast(u32[hist // 2] // 2, \"int32\")"}, {"number": 131, "text": "                    added = source_count - before"}, {"number": 132, "text": "                    full = _mask(16)"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "gather": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 132, "end": 144, "highlight": [134, 138, 139, 140], "lines": [{"number": 132, "text": "                    full = _mask(16)"}, {"number": 133, "text": "                    index_high = S.vdup(T.cast(virtual_base >> 16, \"uint16\"), \"uint16\")"}, {"number": 134, "text": "                    gather_base = inp // 2 + stage * 16384 - T.cast(T.cast(virtual_base, \"uint16\"), \"int32\")"}, {"number": 135, "text": "                    for chunk in T.serial(added // 128):"}, {"number": 136, "text": "                        low = S.vld(u16[part // 2 + before + chunk * 128])"}, {"number": 137, "text": "                        value = S.vgather2(values[gather_base], low, full)"}, {"number": 138, "text": "                        S.vsts(u16[before + chunk * 128], _u16(value), full, \"NORM_B16\")"}, {"number": 139, "text": "                        S.vsts(u16[part + before + chunk * 128], index_high, full, \"NORM_B16\")"}, {"number": 140, "text": "                    if added % 128 != 0:"}, {"number": 141, "text": "                        tail_start = before + added // 128 * 128"}, {"number": 142, "text": "                        active = S.update_mask(added % 128, 16)"}, {"number": 143, "text": "                        store_mask = S.update_mask(T.ceildiv(added % 128, 16) * 16, 16)"}, {"number": 144, "text": "                        low = S.vld(u16[part // 2 + tail_start])"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "trigger": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 148, "end": 157, "highlight": [149, 150], "lines": [{"number": 148, "text": "                        S.vsts(u16[part + tail_start], index_high, active, \"NORM_B16\")"}, {"number": 149, "text": "                    source_count = T.ceildiv(source_count, 16) * 16"}, {"number": 150, "text": "                if warmup or final or source_count > capacity + filtered:"}, {"number": 151, "text": "                    S.mem_bar(\"VST_VLD\")"}, {"number": 152, "text": "                    if warmup:"}, {"number": 153, "text": "                        k_vf = k"}, {"number": 154, "text": "                    else:"}, {"number": 155, "text": "                        k_vf = T.alloc_var(\"int32\")"}, {"number": 156, "text": "                        k_vf = T.cast(state[state_offset + 1], \"int32\")"}, {"number": 157, "text": "                    h = S.alloc_local((2,), \"uint16\")"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "high": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 166, "end": 177, "highlight": [167, 170, 171, 175], "lines": [{"number": 166, "text": "                        S.vsts(u16[high_hist + 128], h[1], dist=\"NORM_B16\")"}, {"number": 167, "text": "                    bucket = _bucket(h[0], h[1], S.vdup(k_vf, \"uint16\"))"}, {"number": 168, "text": "                    lane = S.vand(S.vadds(bucket, 65535), S.vdup(127, \"uint16\"))"}, {"number": 169, "text": "                    chosen = S.vsel(h[0], h[1], S.vcmps(bucket, 128, op=\"le\"))"}, {"number": 170, "text": "                    previous = S.vsel(S.vdup(0, \"uint16\"), S.vselr(chosen, lane), S.vcmps(bucket, 0, op=\"eq\"))"}, {"number": 171, "text": "                    rank = S.vsub(S.vdup(k_vf, \"uint16\"), previous)"}, {"number": 172, "text": "                    high_bucket = S.vsub(S.vdup(255, \"uint16\"), bucket)"}, {"number": 173, "text": "                    prefix, unused = S.vdintlv(T.reinterpret(high_bucket, \"uint8x256\"), T.reinterpret(high_bucket, \"uint8x256\"))"}, {"number": 174, "text": "                    h[0] = S.vdup(0, \"uint16\")"}, {"number": 175, "text": "                    h[1] = S.vdup(0, \"uint16\")"}, {"number": 176, "text": "                    _low_histogram(w, 0, source_count, h, prefix)"}, {"number": 177, "text": "                    bucket_count = S.vdupv(h[1], pos=\"POS_HIGHEST\")"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "low": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 176, "end": 188, "highlight": [177, 179, 182, 183], "lines": [{"number": 176, "text": "                    _low_histogram(w, 0, source_count, h, prefix)"}, {"number": 177, "text": "                    bucket_count = S.vdupv(h[1], pos=\"POS_HIGHEST\")"}, {"number": 178, "text": "                    low_bucket = _bucket(h[0], h[1], S.vadds(S.vsub(bucket_count, rank), 1))"}, {"number": 179, "text": "                    lane = S.vand(low_bucket, S.vdup(127, \"uint16\"))"}, {"number": 180, "text": "                    chosen = S.vsel(h[0], h[1], S.vcmps(low_bucket, 128, op=\"lt\"))"}, {"number": 181, "text": "                    pivot_count = S.vselr(chosen, lane)"}, {"number": 182, "text": "                    greater_count = S.vadd(previous, S.vsub(bucket_count, pivot_count))"}, {"number": 183, "text": "                    equal_limit = S.vsub(S.vdup(k_vf, \"uint16\"), greater_count)"}, {"number": 184, "text": "                    key = S.vor(S.vshls(high_bucket, 8), low_bucket)"}, {"number": 185, "text": "                    flip = S.vsel(S.vdup(0x8000, \"uint16\"), S.vdup(0xFFFF, \"uint16\"), S.vcmps(high_bucket, 128, op=\"ge\"))"}, {"number": 186, "text": "                    threshold_key = S.vxor(key, flip)"}, {"number": 187, "text": "                    S.vsts(u16[threshold], threshold_key, _mask(16, \"PAT_VL1\"), \"NORM_B16\")"}, {"number": 188, "text": "                    negative = S.vcmps(T.reinterpret(threshold_key, \"int16x128\"), 0, op=\"lt\")"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "quota": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 199, "end": 214, "highlight": [204, 207, 208, 209, 210], "lines": [{"number": 199, "text": "                        compare = T.reinterpret(S.vxor(bits, compare_flip, active), \"int16x128\")"}, {"number": 200, "text": "                        greater = S.vcmp(compare, compare_threshold, active, op=\"gt\")"}, {"number": 201, "text": "                        equal = S.vcmp(compare, compare_threshold, active, op=\"eq\")"}, {"number": 202, "text": "                        prefix_count = _u16(S.vusqz(equal, \"int16\"))"}, {"number": 203, "text": "                        inclusive = S.vsel(S.vadds(prefix_count, 1), prefix_count, equal)"}, {"number": 204, "text": "                        equal_prefix = S.vadd(inclusive, equal_seen)"}, {"number": 205, "text": "                        take_equal = S.vcmp(equal_limit, equal_prefix, equal, op=\"ge\")"}, {"number": 206, "text": "                        selected = S.por(greater, take_equal, active)"}, {"number": 207, "text": "                        S.compact_store(stream, candidate_index, selected)"}, {"number": 208, "text": "                        equal_seen = S.vdupv(equal_prefix, pos=\"POS_HIGHEST\")"}, {"number": 209, "text": "                        candidate_index = S.vadds(candidate_index, 128)"}, {"number": 210, "text": "                    S.compact_store_end(stream)"}, {"number": 211, "text": "                    S.mem_bar(\"VST_VLD\")"}, {"number": 212, "text": "                    for chunk in T.serial(T.ceildiv(k_vf, 128)):"}, {"number": 213, "text": "                        active = S.update_mask(k_vf - chunk * 128, 16)"}, {"number": 214, "text": "                        position = S.vld(u16[positions + chunk * 128])"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "key": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 32, "end": 48, "highlight": [34, 38, 40, 41], "lines": [{"number": 32, "text": "            raw_prefix = S.vxor(prefix, S.vsel(neg_flip, pos_flip, neg_prefix))"}, {"number": 33, "text": "        for chunk in T.serial(T.ceildiv(count, 256)):"}, {"number": 34, "text": "            low, upper = S.vld2(raw[start * 2 + chunk * 512], \"DINTLV_B8\")"}, {"number": 35, "text": "            active = S.update_mask(count - chunk * 256, 8)"}, {"number": 36, "text": "            if high:"}, {"number": 37, "text": "                nonnegative = S.vcmps(T.reinterpret(upper, \"int8x256\"), 0, op=\"ge\")"}, {"number": 38, "text": "                key = S.alloc_local((1,), \"uint8\")"}, {"number": 39, "text": "                key[0] = upper"}, {"number": 40, "text": "                key[0] = S.vxor(upper, pos_flip, nonnegative, mode=\"MODE_MERGING\")"}, {"number": 41, "text": "                S.chistv2(h[0], key[0], active, bin=0)"}, {"number": 42, "text": "                S.chistv2(h[1], key[0], active, bin=1)"}, {"number": 43, "text": "            else:"}, {"number": 44, "text": "                key = S.alloc_local((1,), \"uint8\")"}, {"number": 45, "text": "                key[0] = low"}, {"number": 46, "text": "                key[0] = S.vxor(low, neg_flip, neg_prefix, mode=\"MODE_MERGING\")"}, {"number": 47, "text": "                selected = S.vcmp(upper, raw_prefix, active, op=\"eq\")"}, {"number": 48, "text": "                S.chistv2(h[0], key[0], selected, bin=0)"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}, "output": {"file": "tilelang/ascend/algorithm/_topk_simd.py", "start": 269, "end": 282, "highlight": [273, 274, 275, 278, 281], "lines": [{"number": 269, "text": "                for chunk in T.serial(T.ceildiv(k, 128)):"}, {"number": 270, "text": "                    active = S.update_mask(k - chunk * 128, 16)"}, {"number": 271, "text": "                    low = S.vld(u16[part // 2 + chunk * 128])"}, {"number": 272, "text": "                    high = S.vld(u16[part + chunk * 128])"}, {"number": 273, "text": "                    virtual_page = S.vor(S.vshrs(low, 11), S.vshls(high, 5))"}, {"number": 274, "text": "                    physical = S.vgather2(u16[page_map], virtual_page, active)"}, {"number": 275, "text": "                    local = S.vand(low, S.vdup(2047, \"uint16\"))"}, {"number": 276, "text": "                    off0, off1 = S.vintlv(local, S.vdup(0, \"uint16\"))"}, {"number": 277, "text": "                    base0, base1 = S.vintlv(physical, S.vdup(0, \"uint16\"))"}, {"number": 278, "text": "                    index0 = S.vadd(S.vshls(T.reinterpret(base0, \"uint32x64\"), 7), T.reinterpret(off0, \"uint32x64\"))"}, {"number": 279, "text": "                    index1 = S.vadd(S.vshls(T.reinterpret(base1, \"uint32x64\"), 7), T.reinterpret(off1, \"uint32x64\"))"}, {"number": 280, "text": "                    mask0, mask1 = S.pintlv(active, _mask(16, \"PAT_ALLF\"), width=16)"}, {"number": 281, "text": "                    S.vsts(idx[inp // 4 + chunk * 128], S.vadds(T.reinterpret(index0, \"int32x64\"), offset), mask0, \"NORM_B32\")"}, {"number": 282, "text": "                    S.vsts(idx[inp // 4 + chunk * 128 + 64], S.vadds(T.reinterpret(index1, \"int32x64\"), offset), mask1, \"NORM_B32\")"}], "sha256": "ec1dc55191b6941e4f74c2f005b8b75fa722904182473ef3588c9349ddd5668f"}}</script>
+<script>(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.TopKSimulation = api;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
+  'use strict';
+
+  const N = 65536, K = 512, PAGE = 2048, WIDTH = 128;
+  const scratch = new ArrayBuffer(4);
+  const float = new Float32Array(scratch), integer = new Uint32Array(scratch);
+  const frozen = items => Object.freeze(items);
+  const format = value => value.toLocaleString('en-US');
+  const hex = (value, width = 2) => '0x' + value.toString(16).padStart(width, '0').toUpperCase();
+
+  function bf16(value) {
+    float[0] = value;
+    const raw = ((integer[0] + 0x7fff + ((integer[0] >>> 16) & 1)) >>> 16) & 65535;
+    integer[0] = raw << 16;
+    return { value: float[0], bits: raw };
+  }
+
+  function decode(raw) { integer[0] = raw << 16; return float[0]; }
+  function orderedKey(raw) { return raw & 32768 ? (~raw & 65535) : (raw ^ 32768); }
+  function highDigit(raw) { return (raw >>> 8) ^ (raw & 32768 ? 0 : 127); }
+  function lowDigit(raw) { return (raw & 255) ^ (raw & 32768 ? 255 : 0); }
+  function cumulative(counts) {
+    let total = 0;
+    return frozen(counts.map(count => (total += count)));
+  }
+
+  function create() {
+    const original = new Float32Array(N), values = new Float32Array(N), bits = new Uint16Array(N);
+    const edits = new Map();
+    let randomState = 193701;
+    function random() {
+      randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+      return (randomState + .5) / 4294967296;
+    }
+    for (let id = 0; id < N; id++) {
+      const raw = Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random());
+      const item = bf16(raw === 0 ? .001 : raw);
+      original[id] = values[id] = item.value;
+      bits[id] = item.bits;
+    }
+
+    // The selection algorithm uses byte histograms, never the full-sort reference below.
+    function radixSelect(slots, label, batch = -1) {
+      const candidates = frozen(slots.filter(id => id !== null));
+      const high = Array(256).fill(0), low = Array(256).fill(0);
+      for (const id of candidates) high[highDigit(bits[id])]++;
+      const highCdf = cumulative(high), highBin = highCdf.findIndex(count => count >= K);
+      if (highBin < 0) throw new Error('A radix round requires at least K candidates');
+      const preceding = highBin ? highCdf[highBin - 1] : 0, rank = K - preceding;
+      for (const id of candidates) if (highDigit(bits[id]) === highBin) low[lowDigit(bits[id])]++;
+      const lowCdf = cumulative(low), lowTarget = high[highBin] - rank + 1;
+      const lowBin = lowCdf.findIndex(count => count >= lowTarget);
+      const rawHigh = highBin < 128 ? highBin ^ 127 : highBin;
+      const rawLow = highBin < 128 ? lowBin : lowBin ^ 255;
+      const thresholdBits = (rawHigh << 8) | rawLow, theta = decode(thresholdBits);
+      const greater = preceding + high[highBin] - lowCdf[lowBin];
+      const equal = low[lowBin], quota = K - greater;
+      let equalSeen = 0;
+      const kept = [], equalIds = [], slotById = new Map();
+      slots.forEach((id, slot) => { if (id !== null) slotById.set(id, slot); });
+      for (const id of candidates) {
+        if (values[id] === theta) equalIds.push(id);
+        if (values[id] > theta || (values[id] === theta && equalSeen++ < quota)) kept.push(id);
+      }
+      if (kept.length !== K) throw new Error('Radix selection must retain exactly K candidates');
+      return Object.freeze({
+        slots, candidates, high: frozen(high), low: frozen(low), highCdf, lowCdf,
+        highBin, lowBin, preceding, rank, lowTarget, theta, thresholdBits,
+        greater, equal, quota, kept: frozen(kept), equalIds: frozen(equalIds), slotById, label, batch
+      });
+    }
+
+    function buildModel() {
+      // Preserve the explorer's input-dependent page permutation exactly.
+      const seed = (BigInt(bits[0]) | (BigInt(bits[1]) << 16n) | (BigInt(bits[2]) << 32n) | (BigInt(bits[3]) << 48n)) ^ BigInt(N);
+      const a = Number(seed & 65535n), b = Number((seed >> 16n) & 65535n) % 30, first = a % 30;
+      const reflected = first <= b ? b - first : 30 + b - first;
+      const start = (reflected * 65521 + b) % 30;
+      const order = [start, 31];
+      for (let i = 1; i < 30; i++) order.push((start + 13 * i) % 30);
+      order.push(30);
+      frozen(order);
+      const pageToScan = Array(32), virtualPage = Array(32);
+      order.forEach((page, scan) => {
+        pageToScan[page] = scan;
+        virtualPage[page] = scan < 2 ? scan : 8 + scan - 2;
+      });
+      frozen(pageToScan); frozen(virtualPage);
+      const idsForPages = pages => frozen(pages.flatMap(page => Array.from({ length: PAGE }, (_, i) => page * PAGE + i)));
+      const frames = [], batches = [], radices = [];
+      let slots = frozen([]), kept = frozen([]), theta = null;
+      let scanned = frozen([]), current = frozen([]), batch = -1;
+
+      function frame(key, kind, stage, title, description, source, radix = null) {
+        frames.push(Object.freeze({
+          key, kind, stage, batch, slots,
+          poolIds: frozen(slots.filter(id => id !== null)),
+          kept, theta, scanned, current, radix, title, description, source
+        }));
+      }
+
+      function select(selection, warm = false, final = false) {
+        radices.push(selection);
+        const key = warm ? 'warm.radix' : `batch.${batch}.radix`;
+        frame(`${key}.key`, 'radix-key', 'reselect', '将当前候选的 BF16 位模式映射为排序键',
+          `本次只处理当前 ${format(selection.candidates.length)} 个有效候选；padding 不计入直方图。先翻转非负数符号位、对负数按位取反，得到单调递增键。`, 'key', selection);
+        frame(`${key}.high`, 'radix-high', 'reselect', '高字节累计计数，找到分界桶',
+          `第一个累计达到 512 的高字节降序桶为 ${hex(selection.highBin)}；此前已有 ${selection.preceding} 个较大值。`, 'high', selection);
+        frame(`${key}.low`, 'radix-low', 'reselect', '在分界高桶中细分低字节',
+          `高桶内还需要取第 ${selection.rank} 大，低字节正序累计目标为 ${selection.lowTarget}，定位待提交阈值 ${selection.theta}。当前过滤阈值尚未更新。`, 'low', selection);
+        // The newly calculated threshold and K candidates commit together here.
+        slots = selection.kept;
+        kept = selection.kept;
+        theta = selection.theta;
+        frame(`${key}.keep`, 'radix-keep', 'reselect',
+          warm ? '预热选出 512 项，建立过滤阈值' : final ? '最后一次重选，完成 TopK' : '候选池缩回 512 项，更新过滤阈值',
+          `保留 ${selection.greater} 个严格更大的值，再按候选顺序取 ${selection.quota} 个等于阈值的值；此时提交 θ=${theta}。`, 'quota', selection);
+      }
+
+      frame('ready', 'ready', 'input', '32 个输入页，沿时间线完成 TopK',
+        '每行有 65536 个 BF16 元素。先读取 2 页预热，后续每批最多读取 8 页；页间置换，页内顺序保持不变。', 'page');
+      current = frozen(order.slice(0, 2));
+      scanned = current;
+      slots = idsForPages(current);
+      frame('warm.load', 'warm-load', 'warmup', '预热：读取 2 页，共 4096 项',
+        `物理页 P${current[0]} 和 P31 组成候选池；尚未建立 θ，下一步对这 4096 项执行 Radix。`, 'page');
+      select(radixSelect(slots, '预热 · 4096 → 512'), true);
+
+      for (batch = 0; batch < 4; batch++) {
+        current = frozen(order.slice(2 + 8 * batch, 2 + 8 * (batch + 1)));
+        scanned = frozen(order.slice(0, 2 + 8 * (batch + 1)));
+        const inputIds = idsForPages(current), beforeSlots = slots;
+        const oldTheta = theta, beforeKept = kept;
+        const accepted = [], prefix = new Uint32Array(inputIds.length + 1);
+        for (let i = 0; i < inputIds.length; i++) {
+          if (values[inputIds[i]] > oldTheta) accepted.push(inputIds[i]);
+          prefix[i + 1] = accepted.length;
+        }
+        frozen(accepted);
+        frame(`batch.${batch}.load`, 'load', 'read', `第 ${batch + 1} 批：读取 ${current.length} 个物理页`,
+          `${format(inputIds.length)} 项进入 S${batch % 3}；候选池仍占 ${beforeSlots.length} 个槽位，过滤阈值为 θ=${oldTheta}。`, 'load');
+        frame(`batch.${batch}.compare`, 'compare', 'filter', `第 ${batch + 1} 批：向量比较并生成掩码`,
+          `保持 θ=${oldTheta}。${format(accepted.length)} 项通过，${format(inputIds.length - accepted.length)} 项被过滤；比较阶段尚未追加候选。`, 'compare');
+        const appended = beforeSlots.concat(accepted);
+        while (appended.length % 16) appended.push(null);
+        slots = frozen(appended);
+        const afterSlots = slots, triggered = slots.length > 2048 || batch === 3;
+        frame(`batch.${batch}.compact`, 'compact', 'filter', `第 ${batch + 1} 批：压紧索引并追加 ${format(accepted.length)} 项`,
+          `通过项按输入顺序追加，value / index.low / index.high 对齐到同一槽位；${slots.length - slots.filter(id => id !== null).length} 个 padding 不参与选择。当前占 ${format(slots.length)} 个槽位。`, 'compact');
+        frame(`batch.${batch}.decide`, 'decide', 'decide',
+          batch === 3 ? '最后一批：必须执行最终重选' : triggered ? '候选槽位超过 2048，进入重选分支' : '候选槽位未超过 2048，进入继续分支',
+          batch === 3
+            ? `最后一批已读完。无论 ${slots.length} 个槽位是否超过 2048，都要完成最终 512 项选择；θ 仍为 ${oldTheta}。`
+            : `${slots.length} ${triggered ? '>' : '≤'} 512 + 1536 = 2048；${triggered ? '接下来执行 Radix，完成后更新 θ。' : `继续累积，θ 保持 ${oldTheta}。`}`, 'trigger');
+        let selection = null;
+        if (triggered) {
+          selection = radixSelect(slots, `第 ${batch + 1} 批 · ${slots.filter(id => id !== null).length} → 512`, batch);
+          select(selection, false, batch === 3);
+        } else {
+          frame(`batch.${batch}.continue`, 'continue', 'decide', '保留当前候选池，继续读取下一批',
+            `本批不执行 Radix。候选池保留 ${slots.length} 个槽位，后续输入继续使用已提交阈值 θ=${theta}。`, 'trigger');
+        }
+        batches.push(Object.freeze({
+          batch, pages: current, inputIds, beforeSlots, oldTheta, beforeKept,
+          accepted, prefix, afterSlots, triggered, selection, afterTheta: theta, finalSlots: slots
+        }));
+      }
+      current = frozen([]);
+      batch = 3;
+      frame('output', 'output', 'output', '写回 512 对数值与原始索引',
+        '扫描完成。通过 page_map 把拆分的虚拟索引还原成原始索引，写回 BF16 值与 INT32 索引；输出保持候选遍历顺序。', 'output');
+
+      // Independent verification: full numeric sort, candidate-order tie reference,
+      // and page-map reconstruction. None of these drive algorithm decisions.
+      const reference = Array.from({ length: N }, (_, id) => id).sort((x, y) => values[y] - values[x] || x - y);
+      const sorted = slots.map(id => values[id]).sort((x, y) => y - x);
+      const correctValues = slots.length === K && new Set(slots).size === K &&
+        sorted.every((value, i) => value === values[reference[i]]);
+      const correctTies = radices.every(selection => {
+        const expected = selection.candidates.map((id, position) => ({ id, position }))
+          .sort((x, y) => values[y.id] - values[x.id] || x.position - y.position).slice(0, K);
+        const expectedSet = new Set(expected.map(item => item.id));
+        return selection.kept.length === K && selection.greater + selection.quota === K &&
+          selection.equalIds.length === selection.equal && selection.quota > 0 && selection.quota <= selection.equal &&
+          selection.kept.every(id => expectedSet.has(id));
+      });
+      const pageMap = new Map(virtualPage.map((vpage, page) => [vpage, page * 16]));
+      let correctIndices = true;
+      for (let id = 0; id < N; id++) {
+        const virtual = virtualPage[Math.floor(id / PAGE)] * PAGE + id % PAGE;
+        const low = virtual & 65535, high = virtual >>> 16;
+        const reassembled = (high << 16) | low;
+        const restored = pageMap.get(reassembled >>> 11) * 128 + (reassembled & 2047);
+        if (restored !== id) { correctIndices = false; break; }
+      }
+      const verified = correctValues && correctTies && correctIndices;
+      if (!verified) throw new Error('Simulation does not match independent full-sort, tie, or index-map reference');
+      return Object.freeze({
+        order, pageToScan, virtualPage, batches: frozen(batches), radices: frozen(radices),
+        frames: frozen(frames), final: slots, finalSet: new Set(slots), verified
+      });
+    }
+
+    let model = buildModel();
+    function setValue(id, input) {
+      if (!Number.isInteger(id) || id < 0 || id >= N) throw new RangeError('Element index must be an integer from 0 to 65535');
+      if (typeof input !== 'number' || !Number.isFinite(input)) throw new TypeError('Please enter a finite number');
+      const converted = bf16(input);
+      if (!Number.isFinite(converted.value)) throw new RangeError('Rounded value exceeds the finite BF16 range');
+      const previousValue = values[id], previousBits = bits[id];
+      values[id] = converted.value;
+      bits[id] = converted.bits;
+      let rebuilt;
+      try { rebuilt = buildModel(); }
+      catch (error) {
+        values[id] = previousValue;
+        bits[id] = previousBits;
+        throw error;
+      }
+      if (Object.is(converted.value, original[id])) edits.delete(id);
+      else edits.set(id, converted.value);
+      model = rebuilt;
+      return converted.value;
+    }
+
+    return Object.freeze({ values, bits, original, edits, get model() { return model; }, setValue });
+  }
+
+  return Object.freeze({ create, constants: Object.freeze({ N, K, PAGE, WIDTH }), bf16, decode, orderedKey, highDigit, lowDigit });
+});
+</script>
+<script>(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.TopKTimeline = api;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
+  'use strict';
+
+  function create(sim) {
+    if (!sim || typeof sim.setValue !== 'function' || !sim.model || !sim.model.frames.length) {
+      throw new TypeError('A TopKSimulation instance is required');
+    }
+    const state = { cursor: 0, detailOpen: false, selected: 0, vectorBlock: 0, window: 0 };
+    const snapshot = () => Object.freeze({ ...state });
+    const current = () => sim.model.frames[state.cursor];
+    function integer(value, label) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) throw new TypeError(`${label} must be a finite number`);
+      return Math.trunc(value);
+    }
+    function clamp(value, maximum) { return Math.min(maximum, Math.max(0, value)); }
+    function limitFocus() {
+      const batch = current().batch;
+      const input = batch >= 0 ? sim.model.batches[batch].inputIds : [];
+      state.vectorBlock = clamp(state.vectorBlock, Math.max(0, Math.ceil(input.length / 128) - 1));
+      state.window = clamp(state.window, batch >= 0 ? 7 : 0);
+    }
+    function seek(index) {
+      const next = clamp(integer(index, 'Timeline index'), sim.model.frames.length - 1);
+      const previousBatch = current().batch;
+      state.cursor = next;
+      if (current().batch !== previousBatch) {
+        state.vectorBlock = 0;
+        state.window = 0;
+      }
+      return snapshot();
+    }
+    function step(delta = 1) { return seek(state.cursor + integer(delta, 'Step delta')); }
+    function toggleDetail(open) {
+      if (open !== undefined && typeof open !== 'boolean') throw new TypeError('Detail visibility must be a boolean');
+      state.detailOpen = open === undefined ? !state.detailOpen : open;
+      return snapshot();
+    }
+    function select(id) {
+      if (!Number.isInteger(id) || id < 0 || id >= sim.values.length) throw new RangeError('Selected element index is out of range');
+      state.selected = id;
+      return snapshot();
+    }
+    function focus(vectorBlock = state.vectorBlock, window = state.window) {
+      // Validate both arguments before changing either observation field.
+      const nextBlock = integer(vectorBlock, 'Vector block'), nextWindow = integer(window, 'Window');
+      state.vectorBlock = nextBlock;
+      state.window = nextWindow;
+      limitFocus();
+      return snapshot();
+    }
+    function edit(id, value) {
+      const previous = current();
+      // Validation and model rebuild finish before any controller state changes.
+      const rounded = sim.setValue(id, value);
+      let next = sim.model.frames.findIndex(frame => frame.key === previous.key);
+      if (next < 0) next = sim.model.frames.findIndex(frame => frame.key === `batch.${previous.batch}.decide`);
+      if (next < 0) next = clamp(state.cursor, sim.model.frames.length - 1);
+      state.cursor = next;
+      limitFocus();
+      return rounded;
+    }
+
+    return Object.freeze({ get state() { return snapshot(); }, current, seek, step, toggleDetail, select, focus, edit });
+  }
+
+  return Object.freeze({ create });
+});
+</script>
+<script>(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const sim = TopKSimulation.create();
+  const timeline = TopKTimeline.create(sim);
+  const {N, K, PAGE, WIDTH} = TopKSimulation.constants;
+  const snapshots = JSON.parse($('source-snapshots').textContent);
+  const fmt = value => value.toLocaleString('en-US');
+  const hex = (value, digits = 4) => '0x' + value.toString(16).padStart(digits, '0').toUpperCase();
+  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const colors = ['#83b9ed', '#d7b37c', '#8bc8a5', '#c3a4e2'];
+  const identity = id => colors[Math.floor(id / 4) % colors.length];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer = null, editorId = null, editMessage = '';
+  const current = () => timeline.current();
+  const state = () => timeline.state;
+  const batchContext = () => sim.model.batches[current().batch];
+  function virtualIndex(id) { return sim.model.virtualPage[Math.floor(id / PAGE)] * PAGE + id % PAGE; }
+  function context(frame = current()) { return frame.kind === 'ready' ? '输入' : frame.kind === 'output' ? '输出' : frame.batch < 0 ? '预热' : `第 ${frame.batch + 1} / 4 批`; }
+  function node(tag, attrs = {}, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function label(svg, x, y, text, attrs = {}) { const el = node('text', {x, y, ...attrs}, text); svg.append(el); return el; }
+  function rect(svg, x, y, width, height, fill, attrs = {}) { const el = node('rect', {x, y, width, height, fill, ...attrs}); svg.append(el); return el; }
+  function path(svg, d, stroke, attrs = {}) { const el = node('path', {d, fill:'none', stroke, ...attrs}); svg.append(el); return el; }
+  function tooltip(event, html) {
+    const el = $('tooltip'); el.innerHTML = html; el.style.display = 'block';
+    el.style.left = Math.max(6, Math.min(innerWidth - 290, event.clientX + 13)) + 'px';
+    el.style.top = Math.max(6, Math.min(innerHeight - 130, event.clientY + 13)) + 'px';
+  }
+  function hideTooltip() { $('tooltip').style.display = 'none'; }
+  function elementTip(id) { return `原索引 ${fmt(id)} · P${Math.floor(id / PAGE)}<br>BF16 ${sim.values[id]} · ${hex(sim.bits[id])}`; }
+  function bindElement(el, id) {
+    el.setAttribute('data-element', id); el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `元素 ${id}，值 ${sim.values[id]}`); el.style.cursor = 'pointer';
+    el.onclick = () => pick(id);
+    el.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(id); } };
+    el.onpointermove = event => tooltip(event, elementTip(id)); el.onpointerleave = hideTooltip;
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; $('play').textContent = '播放流程'; $('play').setAttribute('aria-pressed', 'false'); }
+  function seek(index) { stop(); timeline.seek(index); render(true); }
+  function play() {
+    if (timer) return stop();
+    if (state().cursor === sim.model.frames.length - 1) timeline.seek(0);
+    $('play').textContent = '暂停'; $('play').setAttribute('aria-pressed', 'true'); render();
+    timer = setInterval(() => {
+      if (state().cursor === sim.model.frames.length - 1) return stop();
+      timeline.step(); render(true);
+      if (state().cursor === sim.model.frames.length - 1) stop();
+    }, 2200);
+  }
+  function pick(id) {
+    timeline.select(id);
+    const frame = current(), scan = sim.model.pageToScan[Math.floor(id / PAGE)];
+    const batch = scan < 2 ? -1 : Math.floor((scan - 2) / 8);
+    if (frame.batch >= 0 && batch === frame.batch) {
+      const position = ((scan - 2) % 8) * PAGE + id % PAGE;
+      timeline.focus(Math.floor(position / WIDTH), Math.floor(position % WIDTH / 16));
+    }
+    $('selectedDetails').open = true; editMessage = ''; render();
+  }
+  function renderProcess() {
+    const svg = $('processMap'), frame = current(); svg.replaceChildren();
+    const defs = node('defs');
+    for (const [id, fill] of [['arrow','#586c79'], ['activeArrow','#83b9ed']]) {
+      const marker = node('marker',{id,viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:6,markerHeight:6,orient:'auto'});
+      marker.append(node('path',{d:'M0,0 L8,4 L0,8 Z',fill})); defs.append(marker);
+    }
+    svg.append(defs);
+    const active = frame.kind === 'ready' ? -1 : frame.kind === 'warm-load' ? 0 : frame.kind.startsWith('radix-') ? frame.batch < 0 ? 1 : 5 : frame.kind === 'load' ? 2 : ['compare','compact'].includes(frame.kind) ? 3 : ['decide','continue'].includes(frame.kind) ? 4 : 6;
+    const centers = [70,240,410,580,750,920,1110];
+    const items = [['预热读取 2 页','4096 项进入候选池'],['初选 512 项','Radix · 建立 θ'],['读取下一批','最多 8 页'],['过滤并追加','value > θ → 压紧'],['需要重选？','槽位 > 2048 或末批'],['缩回 512 项','Radix · 更新 θ'],['写回输出','512 对 value / index']];
+    const connect = (d, on = false) => path(svg,d,on?'#83b9ed':'#586c79',{'stroke-width':on?2:1,'marker-end':`url(#${on?'activeArrow':'arrow'})`});
+    centers.slice(0,-1).forEach((x,i) => connect(`M${x+66},38 H${centers[i+1]-68}`, active === i+1));
+    const bypass = frame.kind === 'continue' || (frame.kind === 'decide' && !batchContext().triggered);
+    const repeat = frame.kind === 'radix-keep' && frame.batch >= 0 && frame.batch < 3;
+    connect('M750,64 V85 H410 V65',bypass);
+    connect('M920,64 V110 H393 V66',repeat);
+    label(svg,575,81,'否：保留候选池与 θ，读下一批',{'text-anchor':'middle',class:'route-label',style:bypass?'fill:#83b9ed':''});
+    label(svg,668,106,'重选后还有输入：使用新 θ，读下一批',{'text-anchor':'middle',class:'route-label',style:repeat?'fill:#83b9ed':''});
+    label(svg,835,26,'是',{'text-anchor':'middle',class:'route-label'});
+    label(svg,1015,26,'输入结束',{'text-anchor':'middle',class:'route-label'});
+    items.forEach(([title, sub], i) => {
+      const purple = i === 1 || i === 5, on = active === i;
+      rect(svg,centers[i]-65,11,130,53,on?'#2a3f4e':purple?'#292937':'#22292e',{rx:5,stroke:on?'#83b9ed':purple?'#77628f':'#46535d','stroke-width':on?2:1});
+      label(svg,centers[i],33,title,{'text-anchor':'middle',style:purple?'fill:#d2b9ec':''});
+      label(svg,centers[i],51,sub,{'text-anchor':'middle',class:'sub'});
+    });
+  }
+  function renderTransport() {
+    const frames = sim.model.frames, cursor = state().cursor;
+    $('previous').disabled = cursor === 0; $('next').disabled = cursor === frames.length - 1;
+    $('positionLabel').textContent = current().kind === 'ready' ? '从这里开始，按 → 跟着数据走' : `${context()} · ${current().title}`;
+    $('stepLabel').textContent = `${cursor + 1} / ${frames.length}`;
+    $('timeline').max = frames.length - 1; $('timeline').value = cursor;
+    const targets = [0,1,...[0,1,2,3].map(b => frames.findIndex(f => f.key === `batch.${b}.load`)), frames.length - 1];
+    $('chapters').replaceChildren();
+    ['输入','预热 / 初选','第 1 批','第 2 批','第 3 批','最后一批','输出'].forEach((name,i) => {
+      const button = document.createElement('button'); button.textContent = name;
+      button.className = cursor >= targets[i] && cursor < (targets[i+1] ?? Infinity) ? 'active' : '';
+      button.onclick = () => seek(targets[i]); $('chapters').append(button);
+    });
+    $('verification').textContent = `模拟结果已核对：512 项与全量排序一致 ✓${sim.edits.size ? ` · 修改 ${sim.edits.size} 项` : ''}`;
+  }
+  function canvasPool(canvas, slots, retained, output = false) {
+    const cols = output ? 32 : 128, rows = Math.max(output ? 16 : 8, Math.ceil(slots.length / cols));
+    canvas.width = cols * 6; canvas.height = rows * 6;
+    const ctx = canvas.getContext('2d'), kept = new Set(retained);
+    ctx.fillStyle = '#1b2023'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    slots.forEach((id, i) => {
+      const x = i % cols * 6, y = Math.floor(i / cols) * 6;
+      ctx.fillStyle = id === null ? '#424a50' : id === state().selected ? identity(id) : output || kept.has(id) ? '#608d73' : '#9a815a';
+      ctx.fillRect(x+1,y+1,id===null?3:5,id===null?3:5);
+      if (id !== null && id === state().selected) { ctx.strokeStyle='#f8e6bf'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,5,5); }
+    });
+    if (!slots.length) {
+      ctx.fillStyle='#303b43'; for(let i=0;i<(output?K:1024);i++)ctx.fillRect(i%cols*6+1,Math.floor(i/cols)*6+1,4,4);
+    }
+    const slotAt = event => { const b=canvas.getBoundingClientRect(); return Math.floor((event.clientY-b.top)/b.height*rows)*cols+Math.floor((event.clientX-b.left)/b.width*cols); };
+    canvas.onclick = event => {const id=slots[slotAt(event)]; if(id!==undefined&&id!==null)pick(id);};
+    canvas.onpointermove = event => {const slot=slotAt(event), id=slots[slot]; if(id===undefined)return hideTooltip(); tooltip(event,id===null?`槽位 ${slot}：16 项对齐产生的空位`:`${output?'输出':'候选'}槽位 ${slot}<br>${elementTip(id)}`);};
+    canvas.onpointerleave = hideTooltip;
+  }
+  function renderData() {
+    const frame = current(), pool = new Set(frame.poolIds), kept = new Set(frame.kept);
+    const scanned = new Set(frame.scanned), activePages = new Set(frame.current);
+    $('inputCount').textContent = `${frame.scanned.length} / 32 页已读`;
+    [...$('inputPages').children].forEach((button,page) => {
+      button.classList.toggle('current',activePages.has(page)); button.classList.toggle('selected',Math.floor(state().selected/PAGE)===page && $('selectedDetails').open);
+      const ctx=button.querySelector('canvas').getContext('2d');
+      for(let local=0;local<PAGE;local++) {
+        const id=page*PAGE+local;
+        ctx.fillStyle = id===state().selected && $('selectedDetails').open ? identity(id) : kept.has(id)?'#608d73':pool.has(id)?'#9a815a':activePages.has(page)?'#506a7e':scanned.has(page)?'#262e34':'#3b454c';
+        ctx.fillRect(local%64*2,Math.floor(local/64)*2,2,2);
+      }
+    });
+    $('pageOrder').innerHTML=sim.model.order.map((page,i)=>`<span class="${i<2?'warm ':''}${scanned.has(page)?'done ':''}${activePages.has(page)?'current':''}" title="第 ${i+1} 个读取：P${page}">${String(page).padStart(2,'0')}</span>`).join('');
+    $('readProgress').style.width=frame.scanned.length/32*100+'%';
+    $('readCaption').textContent=`已读 ${fmt(frame.scanned.length*PAGE)} / ${fmt(N)} 项。${frame.current.length?'当前：'+frame.current.map(p=>'P'+p).join('、'):frame.kind==='output'?'全部扫描完成。':'尚未读取。'}`;
+    $('candidateCount').textContent=`${fmt(frame.poolIds.length)} 项 / ${fmt(frame.slots.length)} 槽`;
+    $('candidateCaption').textContent=frame.slots.length?`一格一个槽位；含 ${frame.slots.length-frame.poolIds.length} 个对齐空位。触发线 2048 槽。`:'尚无候选。预热读取后，先从 4096 项中选出 512 项。';
+    canvasPool($('candidateCanvas'),frame.slots,frame.kept);
+    $('theta').textContent=frame.theta===null?'未建立':String(frame.theta);
+    const committed=sim.model.frames.slice(0,state().cursor+1).filter(f=>f.kind==='radix-keep').at(-1);
+    $('thetaOrigin').textContent=committed?`来自${committed.batch<0?'预热初选':`第 ${committed.batch+1} 批重选`}。${frame.kind==='radix-low'?'新分界值已找到，下一步才提交。':'只有重选完成时才更新。'}`:'先做一次初选，才能用 θ 过滤后续输入。';
+    $('poolChange').textContent=frame.kind==='compact'?`本批追加 ${fmt(batchContext().accepted.length)} 项 → ${fmt(frame.slots.length)} 槽`:frame.kind==='radix-keep'?`${fmt(frame.radix.candidates.length)} 个有效候选 → 512 项`:frame.kind==='compare'?`掩码已生成；候选池尚未追加`:frame.kind==='continue'?'本批跳过 Radix，候选池和 θ 原样保留':frame.kind==='decide'?(batchContext().triggered?'进入重选分支':'进入继续分支'):'';
+    const output=frame.kind==='output';
+    $('outputCount').textContent=output?'512 对':'待写回'; canvasPool($('outputCanvas'),output?frame.slots:[],output?frame.slots:[],true);
+    $('outputCaption').textContent=output?'已还原全部原始索引。点击格点查看配对。':'必须扫描完整行，并完成最后一次重选。';
+  }
+  function reason(frame) {
+    if(frame.kind==='ready')return '不必把全部 65,536 项排好序。先取得一个可靠下界，再丢弃不可能进入 TopK 的输入。';
+    if(frame.kind==='warm-load')return '刚开始没有阈值，无法安全过滤。先用预热输入建立最初的 512 项候选和第 512 大值。';
+    if(frame.kind==='load')return '一次只处理有限的输入批。读取下一批时，上一轮保留的候选和阈值仍然有效。';
+    if(frame.kind==='compare')return '当前已经有 512 个值不小于 θ；新值只有严格大于 θ 才可能替换它们。相等的新值也可以安全过滤。';
+    if(frame.kind==='compact')return '把掩码为 1 的项连续写到候选池末尾，保持顺序。压紧索引后，再 gather 相应的值与索引高位。';
+    if(['decide','continue'].includes(frame.kind))return frame.batch===3?'结束前必须从所有剩余候选中收缩到恰好 512 项。候选槽位是否达到触发线，已经不影响这个要求。':'每批都做 Radix 会有额外工作。候选池未超过触发线时，可以保持 θ 继续过滤下一批。';
+    if(frame.kind==='radix-key')return '浮点数的原始位模式不能直接当作无符号排序键。变换符号相关的位后，字节计数才对应数值大小。';
+    if(frame.kind==='radix-high')return '只需确定第 512 大值所在的高字节桶，不必把桶内每一项都排好序。';
+    if(frame.kind==='radix-low')return '只对分界高桶统计低字节，得到精确 BF16 分界值。此刻 θ 仍是旧值。';
+    if(frame.kind==='radix-keep')return '大于分界值的全部保留；相等项按候选遍历顺序补足缺额，保证最终恰好 512 项。候选与 θ 同时提交。';
+    return '内部页编号服务于分批读取；通过页映射恢复原始索引，输出的值与索引始终一一对应。';
+  }
+  function nextAction(frame) {
+    const next=sim.model.frames[state().cursor+1];
+    if(!next)return '执行完成。可以回拖时间线，或修改一个元素后观察同一步的变化。';
+    if(frame.kind==='decide'||frame.kind==='continue')return batchContext().triggered?'进入本轮 Radix，处理当前这个候选池。':'沿下方回路读取下一批，保持当前候选池和 θ。';
+    if(frame.kind==='radix-keep')return frame.batch===3?'还原原始索引，写回 512 对结果。':frame.batch<0?'首次阈值已经就绪；开始读取第 1 批。':'沿下方回路读取下一批，使用刚提交的新 θ。';
+    return next.title+'。';
+  }
+  function renderStory() {
+    const frame=current(); $('currentContext').textContent=frame.kind==='ready'?'完整流程 · 尚未开始':frame.kind==='output'?'完整流程 · 执行完成':context();
+    $('currentTitle').textContent=frame.title; $('currentDescription').textContent=frame.description;
+    $('reason').textContent=reason(frame); $('nextAction').textContent=nextAction(frame);
+  }
+  function detailType(frame) {
+    if(frame.kind==='ready')return 'Intro';
+    if(frame.kind==='warm-load'||frame.kind==='load')return 'Input';
+    if(frame.kind==='compare'||frame.kind==='compact')return 'Filter';
+    if(frame.kind.startsWith('radix-'))return 'Radix';
+    if(frame.kind==='output')return 'Output';
+    return 'Decision';
+  }
+  function renderDetail(animate) {
+    const frame=current(), type=detailType(frame), open=state().detailOpen;
+    $('detailPanel').hidden=!open; $('toggleDetail').setAttribute('aria-expanded',String(open));
+    $('toggleDetail').textContent=open?'收起这一步 ↑':'展开这一步 ↓';
+    const hints={Intro:['先看清整行数据如何流动','点击 → 从预热开始，或展开阅读算法约束。'],Input:['这一步读了哪些页？','展开查看当前批；页的位置与读取次序分别表示。'],Filter:[frame.kind==='compare'?'这一步如何生成 SIMD 掩码？':'这一步如何压紧并追加？','展开同一批的 128 元素向量；观察窗口不改变执行位置。'],Radix:['这一次 Radix 如何从候选中选出 512 项？','展开本轮高低字节计数；θ 只在保留步骤结束时提交。'],Decision:['这一批为什么重选，或为什么直接继续？','展开两个触发条件，查看当前分支的实际判断。'],Output:['内部索引如何回到原始输入？','展开数值与原始索引的配对。']};
+    $('detailPrompt').textContent=hints[type][0]; $('detailHint').textContent=hints[type][1];
+    $('detailBreadcrumb').textContent=`${context()} → 当前步骤 · ${state().cursor+1}/${sim.model.frames.length}`;
+    $('detailTitle').textContent=frame.title; $('detailDescription').textContent=frame.description;
+    for(const name of ['Intro','Input','Filter','Radix','Decision','Output'])$('detail'+name).hidden=name!==type;
+    if(!open)return;
+    if(type==='Intro')$('introContent').innerHTML='<div><b>预热：先有 θ</b><p>读取 2 页，Radix 选出 512 项。最小保留值成为后续过滤下界。</p></div><div><b>扫描：按需重选</b><p>每批最多 8 页；比较 → 压紧追加 → 判断。未触发重选就沿回路继续。</p></div><div><b>结束：恰好 512 对</b><p>最后一批必须重选。通过 page_map 恢复索引，写回数值与原始位置。</p></div>';
+    if(type==='Input') {
+      $('currentPages').innerHTML=frame.current.map(p=>`<div class="current-page">物理页 P${p}<small>原索引 ${fmt(p*PAGE)}–${fmt((p+1)*PAGE-1)}</small><small>内部页 ${sim.model.virtualPage[p]}</small></div>`).join('');
+      $('inputExplanation').textContent=frame.batch<0?'预热读取第一页置换页与 P31；这 4096 项未经阈值过滤，全部进入首次 Radix。':'页间按置换顺序读取，页内仍连续。当前批读取完成后，下一步才比较 θ；读取本身不会修改候选池。';
+    }
+    if(type==='Filter')renderFilter(animate);
+    if(type==='Radix')renderRadix();
+    if(type==='Decision')renderDecision();
+    if(type==='Output')renderOutput();
+  }
+  function renderFilter(animate) {
+    const batch=batchContext(), start=state().vectorBlock*WIDTH, ids=batch.inputIds.slice(start,start+WIDTH);
+    const offset=state().window*16, visible=ids.slice(offset,offset+16), appended=current().kind==='compact';
+    $('vectorBlock').max=Math.ceil(batch.inputIds.length/WIDTH)-1; $('vectorBlock').value=state().vectorBlock;
+    $('vectorLabel').textContent=`${state().vectorBlock+1} / ${Math.ceil(batch.inputIds.length/WIDTH)}`;
+    $('elementWindows').replaceChildren();
+    for(let w=0;w<8;w++) {
+      const button=document.createElement('button'); button.setAttribute('aria-pressed',String(w===state().window));
+      button.innerHTML=`${w*16}–${w*16+15}<span class="mini-elements">${ids.slice(w*16,w*16+16).map(id=>`<i style="background:${sim.values[id]>batch.oldTheta?identity(id):'#41484e'}"></i>`).join('')}</span>`;
+      button.onclick=()=>{timeline.focus(state().vectorBlock,w);render();$('elementWindows').children[w].focus({preventScroll:true});}; $('elementWindows').append(button);
+    }
+    const svg=$('vectorDiagram'); svg.replaceChildren();
+    const left=92, cell=55, center=i=>left+i*cell+cell/2;
+    label(svg,3,18,'元素位置',{class:'label'}); label(svg,3,50,'BF16 值',{class:'label'}); label(svg,3,74,'原始索引',{class:'label'});
+    label(svg,3,108,'> θ 掩码',{class:'label'}); label(svg,3,191,appended?'追加槽位':'下一步追加',{class:'label'});
+    label(svg,3,218,appended?'压紧后数值':'尚未写入',{class:'label'});
+    let taken=0;
+    visible.forEach((id,i)=>{
+      const pass=sim.values[id]>batch.oldTheta, fill=identity(id), selected=id===state().selected;
+      label(svg,center(i),18,String(offset+i),{'text-anchor':'middle',style:'fill:#a6b2ba'});
+      const g=node('g'); rect(g,left+i*cell+2,29,cell-4,30,fill,{'fill-opacity':.15,rx:3,stroke:selected?'#f5dfb2':'none'});
+      label(g,center(i),49,sim.values[id].toFixed(2),{'text-anchor':'middle',style:`fill:${fill}`}); svg.append(g); bindElement(g,id);
+      label(svg,center(i),74,String(id),{'text-anchor':'middle',style:'font-size:9px;fill:#91a4b1'});
+      rect(svg,left+i*cell+2,89,cell-4,27,pass?'#2b4938':'#30383f',{rx:3}); label(svg,center(i),107,pass?'1':'0',{'text-anchor':'middle',style:`fill:${pass?'#8bc8a5':'#81919c'}`});
+      if(pass) {
+        const destination=taken++, x=center(destination), slot=batch.beforeSlots.length+batch.prefix[start+offset+i];
+        path(svg,`M${center(i)},120 C${center(i)},148 ${x},145 ${x},171`,appended?fill:'#47535c',{'stroke-width':selected?2:1,'stroke-dasharray':appended?'none':'3 4',opacity:appended?.8:.5});
+        label(svg,x,190,appended?'#'+slot:'待写',{'text-anchor':'middle',style:`fill:${appended?fill:'#617783'}`});
+        if(appended){const target=node('g'); rect(target,left+destination*cell+2,198,cell-4,28,fill,{'fill-opacity':.16,rx:3});label(target,x,217,sim.values[id].toFixed(2),{'text-anchor':'middle',style:`fill:${fill}`});svg.append(target);bindElement(target,id);
+          if(animate&&!reducedMotion){const ghost=rect(svg,left+i*cell+2,29,cell-4,30,fill,{opacity:.7,rx:3,'pointer-events':'none'});ghost.animate([{transform:'translate(0,0)',opacity:.8},{transform:`translate(${(destination-i)*cell}px,169px)`,opacity:0}],{duration:800,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>ghost.remove();}
+        }
+      } else if(appended)label(svg,center(i),139,'丢弃',{'text-anchor':'middle',style:'font-size:9px;fill:#657782'});
+    });
+    if(!taken)label(svg,left+15,191,'当前 16 个元素全部被过滤；上方可换观察窗口。',{class:'label'});
+    const vectorPass=batch.prefix[start+ids.length]-batch.prefix[start];
+    $('filterEquation').textContent=`θ = ${batch.oldTheta}   ·   本向量 ${vectorPass} / 128 项通过   ·   本批 ${fmt(batch.accepted.length)} / ${fmt(batch.inputIds.length)} 项通过`;
+    $('filterExplanation').textContent=appended?`只放大 128 元素向量中的 ${offset}–${offset+15} 号位置。通过项顺序不变；追加槽位 = 原候选槽位数 ${batch.beforeSlots.length} + 本批此前通过项数。值与拆分索引写入同一槽位。`:'128 个 BF16 元素由向量指令比较，生成对应的 128 位掩码。图中箭头只是下一步的追加关系；此刻候选池还没增加。这里表示数据元素与谓词，不表示独立线程。';
+  }
+  function histogram(svg, counts, cdf, chosen, reached, high) {
+    svg.replaceChildren();
+    if(!reached){label(svg,230,72,high?'下一步：统计高字节桶':'先定位高桶，再统计低字节',{'text-anchor':'middle'});return;}
+    const begin=Math.max(0,Math.min(245,chosen-5)), bins=Array.from({length:11},(_,i)=>begin+i), max=Math.max(1,...bins.map(i=>counts[i]));
+    path(svg,'M27,108 H454','#4d5d68');
+    bins.forEach((bin,i)=>{
+      const x=29+i*38, height=counts[bin]/max*68, selected=bin===chosen;
+      rect(svg,x,108-height,28,Math.max(1,height),selected?'#b196cc':'#516879',{rx:2});
+      label(svg,x+14,101-height,String(counts[bin]),{'text-anchor':'middle',class:selected?'chosen':''});
+      label(svg,x+14,124,hex(bin,2).slice(2),{'text-anchor':'middle',class:selected?'chosen':''});
+      const target=rect(svg,x,16,30,112,'transparent');
+      target.onpointermove=event=>tooltip(event,`${high?'高字节降序桶':'低字节正序桶'} ${hex(bin,2)}<br>本桶 ${fmt(counts[bin])} 项 · 累计 ${fmt(cdf[bin])} 项`);target.onpointerleave=hideTooltip;
+    });
+    label(svg,29,13,`分界桶附近 11 / 256 桶 · ${high?'键由大到小 →':'键由小到大 →'}`);
+  }
+  function renderRadix() {
+    const frame=current(), r=frame.radix, phase=['radix-key','radix-high','radix-low','radix-keep'].indexOf(frame.kind);
+    const chosen=r.slotById.has(state().selected)?state().selected:r.candidates[0], raw=sim.bits[chosen], key=TopKSimulation.orderedKey(raw);
+    $('radixSummary').textContent=phase===0?`${r.label} · 示例原索引 ${chosen}：BF16 位 ${hex(raw)} → 单调递增键 ${hex(key)}。高字节从大到小累计，低字节在分界桶内细分。`:`本轮：${r.label}。使用同一个候选池，按字节定位第 512 大值；无需全量排序。`;
+    $('highPanel').classList.toggle('pending',phase<1); $('lowPanel').classList.toggle('pending',phase<2);
+    histogram($('highHistogram'),r.high,r.highCdf,r.highBin,phase>=1,true); histogram($('lowHistogram'),r.low,r.lowCdf,r.lowBin,phase>=2,false);
+    $('highLabel').textContent=phase>=1?`分界桶 ${hex(r.highBin,2)}`:'待统计';
+    $('lowLabel').textContent=phase>=2?`分界桶 ${hex(r.lowBin,2)}`:'待定位';
+    $('highCaption').textContent=phase>=1?`此前 ${r.preceding} 项 + 本桶 ${r.high[r.highBin]} 项，累计首次达到 512。`:'256 个桶表示字节键空间，不表示执行线程。';
+    $('lowCaption').textContent=phase>=2?`本桶还需第 ${r.rank} 大；转为正序累计第 ${r.lowTarget} 项，得到 ${r.theta}。`:'只统计分界高桶里的候选；其他高桶不必继续细分。';
+    $('radixEquation').textContent=phase<2?phase===0?'准备排序键；θ 与候选池暂不改变。':`高桶内所需名次 = 512 − ${r.preceding} = ${r.rank}`:phase===2?`已定位分界值 ${r.theta}  ·  尚未提交  ·  当前 θ = ${frame.theta===null?'未建立':frame.theta}`:`${r.greater} 项 > ${r.theta}  +  ${r.quota} 项 = ${r.theta}  =  512 项；提交 θ = ${r.theta}`;
+    $('equalSection').hidden=phase<3; $('equalCandidates').replaceChildren();
+    if(phase>=3){
+      $('equalQuota').textContent=`${r.equal} 个相等项中，保留前 ${r.quota} 个${r.equal>24?'（展示前24个）':''}`;
+      r.equalIds.slice(0,24).forEach((id,i)=>{const b=document.createElement('button');b.className=(i<r.quota?'retained ':'')+(id===state().selected?'selected':'');b.textContent=`#${id} ${i<r.quota?'✓':'×'}`;b.onclick=()=>pick(id);$('equalCandidates').append(b);});
+    }
+    $('radixExplanation').textContent=phase===0?'位变换只提供可比较的键，不改变 BF16 数值和原始索引。直方图计数会在接下来的两个步骤发生。':phase===1?'图中横坐标使用实现里的高字节降序桶编号。直方图做局部放大，累计值仍由完整 256 桶计算。':phase===2?'低字节正序累计先定位该桶的第 count − rank + 1 小项，即所需的第 rank 大项。分界值已知，但要在下一步完成相等项配额后才更新 θ。':'大于分界值的项全部保留。相等项按当前候选顺序补足；不按原始索引另做排序。绿色表示选中的相等项。';
+  }
+  function renderDecision() {
+    const batch=batchContext(), size=current().slots.length, overflow=size>2048, final=current().batch===3;
+    $('capacityTest').className=overflow?'true':''; $('capacityTest').innerHTML=`${fmt(size)} ${overflow?'>':'≤'} 2048 槽<small>候选池超过触发线？${overflow?'是':'否'}</small>`;
+    $('finalTest').className=final?'true':''; $('finalTest').innerHTML=`当前是第 ${current().batch+1} / 4 批<small>是否最后一批？${final?'是':'否'}</small>`;
+    $('decisionResult').textContent=batch.triggered?`至少一项成立 → Radix → 恰好 512 项 → 更新 θ`:`两项都不成立 → 保留 ${fmt(size)} 个槽位与 θ=${batch.oldTheta} → 读取下一批`;
+    $('decisionExplanation').textContent=final?'最后一批即使不足 2048 槽，也必须收缩到 K=512。否则结果数量和 TopK 选择都还没有最终完成。':overflow?'超过触发线，先对现有候选做选择，再继续扫描。阈值在这次选择完成之前保持不变。':'此处真的没有调用 Radix；候选数量暂时多于 512 是允许的。上方流程的“否”回路直达下一次读取。';
+  }
+  function renderOutput() {
+    $('outputExamples').replaceChildren();
+    current().slots.slice(0,6).forEach((id,i)=>{
+      const virtual=virtualIndex(id), page=virtual>>>11, offset=virtual&2047;
+      const b=document.createElement('button');b.innerHTML=`槽位 ${i}<br>${esc(sim.values[id])}<small>内部页 ${page} + ${offset}</small><small>原始 index = ${id}</small>`;b.onclick=()=>pick(id);$('outputExamples').append(b);
+    });
+  }
+  function renderSelected() {
+    const id=state().selected, frame=current(), page=Math.floor(id/PAGE), slot=frame.slots.indexOf(id), scan=sim.model.pageToScan[page];
+    $('selectedColor').style.background=identity(id); $('selectedLabel').textContent=`元素 #${fmt(id)} · ${sim.values[id]}`;
+    let status=slot>=0?(frame.kind==='output'?`已写回输出槽位 ${slot}`:`位于当前候选槽位 ${slot}`):frame.scanned.includes(page)?'已经读过；当前不在候选池':'尚未读取，后续才会处理';
+    if(slot<0&&frame.current.includes(page)) {
+      if(frame.kind==='load')status='位于当前输入批；下一步比较后才决定是否追加';
+      else if(frame.batch>=0&&sim.values[id]<=batchContext().oldTheta)status='本批比较掩码为 0，已被过滤';
+      else if(frame.kind==='compare')status='本批比较掩码为 1，等待下一步压紧追加';
+      else if(frame.kind==='radix-keep')status='在本轮 Radix 选择中未保留';
+    }
+    $('selectedState').textContent=`物理页 P${page} · 页内偏移 ${id%PAGE} · 第 ${scan+1} 个读取页。${status}。`;
+    if(editorId!==id||document.activeElement!==$('valueEditor')){$('valueEditor').value=String(sim.values[id]);editorId=id;}
+    $('equalValue').disabled=frame.theta===null; $('greaterValue').disabled=frame.theta===null;
+    $('editStatus').textContent=editMessage||'修改会重新计算整条算法；执行位置尽量保持在当前步骤。';
+    const virtual=virtualIndex(id), key=TopKSimulation.orderedKey(sim.bits[id]);
+    $('selectedBits').textContent=`BF16 bits  ${hex(sim.bits[id])}\n排序键     ${hex(key)}\n虚拟索引   ${virtual}\nindex.low  ${hex(virtual&65535)}\nindex.high ${hex(virtual>>>16)}`;
+  }
+  function renderSource() {
+    const frame=current(), snapshot=snapshots[frame.source];
+    $('sourceMeta').textContent=`${snapshot.file}:${snapshot.start}–${snapshot.end}`;
+    $('sourceCode').innerHTML=snapshot.lines.map(line=>`<span${snapshot.highlight.includes(line.number)?' class="highlight"':''}>${line.number}  ${esc(line.text)}</span>`).join('\n');
+    $('sourceResolved').textContent=`源码 SHA256 ${snapshot.sha256.slice(0,16)}… 。当前 macro 的 value、index.low、index.high 各占 37,376 字节；输入缓冲 S0/S1/S2 各 32 KiB。索引拆分用于 SIMD 压紧，写回时再组合与还原。`;
+  }
+  function animateTransfer() {
+    document.querySelector('.stage-motion')?.remove(); if(reducedMotion)return;
+    const frame=current(); if(!['compact','output'].includes(frame.kind))return;
+    const container=$('dataStage'), bounds=container.getBoundingClientRect();
+    const from=(frame.kind==='compact'?document.querySelector('.input-card'):document.querySelector('.candidate-card')).getBoundingClientRect();
+    const to=(frame.kind==='compact'?document.querySelector('.candidate-card'):document.querySelector('.output-card')).getBoundingClientRect();
+    const startX=from.left-bounds.left+from.width*.65, endX=to.left-bounds.left+to.width*.35;
+    const y=from.top-bounds.top+65, deltaY=to.top-from.top;
+    const svg=node('svg',{class:'stage-motion',viewBox:`0 0 ${bounds.width} ${bounds.height}`,'aria-hidden':'true'});container.append(svg);
+    const ids=(frame.kind==='compact'?batchContext().accepted:frame.slots).slice(0,3);
+    ids.forEach((id,i)=>{
+      const g=node('g');rect(g,startX-31,y+i*24,62,20,identity(id),{rx:3});label(g,startX,y+i*24+14,'#'+id,{'text-anchor':'middle',style:'font-size:10px;fill:#14212a'});svg.append(g);
+      g.animate([{transform:'translate(0,0)',opacity:0},{transform:'translate(0,0)',opacity:1,offset:.1},{transform:`translate(${endX-startX}px,${deltaY}px)`,opacity:1,offset:.85},{transform:`translate(${endX-startX}px,${deltaY}px)`,opacity:0}],{duration:950,delay:i*90,easing:'ease-in-out',fill:'forwards'});
+    });
+    setTimeout(()=>svg.remove(),1400);
+  }
+  function render(animate=false) {
+    hideTooltip(); renderProcess();renderTransport();renderData();renderStory();renderDetail(animate);renderSelected();renderSource();
+    if(animate)animateTransfer();
+  }
+  function edit(value) {
+    stop();
+    try {const rounded=timeline.edit(state().selected,value);editMessage=`已设为 BF16 ${rounded}；整条流程与全量排序校验通过。`;render();}
+    catch(error){editMessage=error.message;$('editStatus').textContent=editMessage;}
+  }
+  function initialize() {
+    for(let page=0;page<32;page++){
+      const button=document.createElement('button');button.className='input-page';button.setAttribute('aria-label',`物理页 P${page}，2048个元素`);
+      button.innerHTML=`<canvas width="128" height="64"></canvas><span>P${String(page).padStart(2,'0')}</span>`;
+      button.onclick=event=>{const b=button.querySelector('canvas').getBoundingClientRect();const within=event.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom;const offset=within?Math.min(31,Math.max(0,Math.floor((event.clientY-b.top)/b.height*32)))*64+Math.min(63,Math.max(0,Math.floor((event.clientX-b.left)/b.width*64))):0;pick(page*PAGE+offset);};
+      $('inputPages').append(button);
+    }
+    $('previous').onclick=()=>seek(state().cursor-1);$('next').onclick=()=>seek(state().cursor+1);$('play').onclick=play;
+    $('timeline').oninput=event=>seek(Number(event.target.value));
+    $('toggleDetail').onclick=()=>{timeline.toggleDetail();render();};$('closeDetail').onclick=()=>{timeline.toggleDetail(false);render();};
+    $('vectorBlock').oninput=event=>{timeline.focus(Number(event.target.value),state().window);render();};
+    $('editForm').onsubmit=event=>{event.preventDefault();edit($('valueEditor').valueAsNumber);};
+    $('equalValue').onclick=()=>{if(current().theta!==null)edit(current().theta);};
+    $('greaterValue').onclick=()=>{if(current().theta!==null)edit(current().theta+1);};
+    $('restoreValue').onclick=()=>edit(sim.original[state().selected]);
+    document.addEventListener('keydown',event=>{if(event.target.closest('input,button,summary')||event.ctrlKey||event.metaKey||event.altKey)return;if(event.key==='ArrowRight'){event.preventDefault();seek(state().cursor+1);}if(event.key==='ArrowLeft'){event.preventDefault();seek(state().cursor-1);}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});render();
+  }
+  window.topkTimeline=Object.freeze({sim,timeline,seek,pick,render,stop});
+  initialize();
+})();
+</script>
+</body></html>
